@@ -25,8 +25,14 @@ import java.util.Locale;
 
 /** Draws the clock in one of several styles. Everything is white on transparent/black. */
 public class ClockView extends View {
-    static final String[] STYLES = {"Lock screen", "Glow", "Stacked", "Flip", "Analog", "Outline", "Pulse",
-            "Words", "Ring", "Dots", "Big hour", "Orbit"};
+    static final String[] STYLES = concat(new String[]{"Lock screen", "Glow", "Stacked", "Flip", "Analog", "Outline", "Pulse",
+            "Words", "Ring", "Dots", "Big hour", "Orbit"}, MoreStyles.NAMES);
+
+    private static String[] concat(String[] a, String[] b) {
+        String[] r = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, r, a.length, b.length);
+        return r;
+    }
 
     /** Fraction of the screen height below which widgets and the music card can start. */
     static float contentTop(int style) {
@@ -54,6 +60,7 @@ public class ClockView extends View {
     private final long t0 = SystemClock.uptimeMillis();
     private final SimpleDateFormat dateFmt = new SimpleDateFormat("EEE d MMMM", Locale.getDefault());
 
+    private final MoreStyles.T more = new MoreStyles.T();
     private int style;
     private boolean h24 = true, showSeconds;
     private String dateSuffix = "";
@@ -147,7 +154,12 @@ public class ClockView extends View {
             case 8: drawRing(c, w, h, ts, cal); break;
             case 9: drawDots(c, w, h, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), ts + sec); break;
             case 10: drawBigHour(c, w, h, hs, ms); break;
-            default: drawOrbit(c, w, h, ts, cal); break;
+            case 11: drawOrbit(c, w, h, ts, cal); break;
+            default:
+                MoreStyles.fill(more, cal, h24, showSeconds, w, h, dp, t);
+                MoreStyles.draw(c, style - MoreStyles.BASE, more);
+                animated = MoreStyles.animated(style - MoreStyles.BASE);
+                break;
         }
         c.restore();
 

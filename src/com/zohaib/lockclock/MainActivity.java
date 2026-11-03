@@ -162,6 +162,10 @@ public class MainActivity extends Activity {
                 Prefs.p(this).edit().putInt(Prefs.STYLE, idx).apply();
                 build();
             });
+            chip.setOnLongClickListener(v -> { // hold a style to see it full screen
+                startActivity(new android.content.Intent(this, PreviewActivity.class).putExtra(PreviewActivity.EXTRA_STYLE, idx));
+                return true;
+            });
             flow.addView(chip);
         }
         box.addView(flow, Ui.lp(-1, -2, Ui.dp(this, 10)));
