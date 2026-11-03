@@ -76,6 +76,7 @@ public class ClockView extends View {
         sizePct = Prefs.size(c);
         posX = Prefs.posX(c);
         posY = Prefs.posY(c);
+        MoreStyles.ZONES = Prefs.zones(c);
         handH = Prefs.handH(c);
         handM = Prefs.handM(c);
         handS = Prefs.handS(c);

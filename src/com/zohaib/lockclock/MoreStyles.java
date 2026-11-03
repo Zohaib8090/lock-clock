@@ -95,6 +95,8 @@ final class MoreStyles {
     static int secCol(int def) { return HS != 0 ? HS : def; }
     static int TEAL = 0xFF5EEAD4, CYAN = 0xFF7DE2FF, AMBER = 0xFFFFC857, MINT = 0xFFA6FFCB;
 
+    static String[] ZONES = {"UTC", "", ""};
+
     /** 0 keeps a colour as the style draws it. */
     static void colors(int main, int accent, int text, int hourHand, int minHand, int secHand) {
         HH = hourHand;

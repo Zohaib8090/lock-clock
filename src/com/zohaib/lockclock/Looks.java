@@ -31,7 +31,7 @@ final class Looks {
         "Wide thin", "Mono stack", "Tall fade", "Pixel", "Twin clocks", "Serif", "Sun dot", "Info list",
         "Bold numerals", "Dial ring", "Thin stack", "Spiral", "Techno", "Vertical line", "Quote",
         "Arc date", "Letters", "Watch", "Two tone", "Eyes", "Cut analog", "Heart", "Scallop", "Sideways",
-        "Bold stack", "Boxed", "Check hands", "Panel", "Bracket", "Chalk"};
+        "Bold stack", "Boxed", "Check hands", "Panel", "Bracket", "Chalk", "Didone", "Stencil", "World clock", "City tiles"};
 
     static boolean animated(int i) {
         return i == 15 || i == 18 || i == 20 || i == 28 || i == 30;
@@ -76,8 +76,12 @@ final class Looks {
             case 34: boxed(c, s); break;
             case 35: checkHands(c, s); break;
             case 36: panel(c, s); break;
-            case 37: bracket(c, s); break;
-            default: chalk(c, s); break;
+            case 37: bracket(c, s, "sans-serif-black", Typeface.NORMAL, true); break;
+            case 38: chalk(c, s); break;
+            case 39: bracket(c, s, "serif", Typeface.BOLD, false); break;
+            case 40: stencil(c, s); break;
+            case 41: world(c, s); break;
+            default: cityTiles(c, s); break;
         }
     }
 
@@ -91,6 +95,20 @@ final class Looks {
 
     /** The date line, with the seconds on the end when they are switched on. */
     private static String sub(T s, String base) { return base + (s.showSec ? "  ·  " + s.ss + "s" : ""); }
+
+    /** {label, time, offset from local} for a time zone id, or null when the slot is off. */
+    private static String[] zoneInfo(T s, String id) {
+        if (id == null || id.isEmpty()) return null;
+        java.util.TimeZone tz = java.util.TimeZone.getTimeZone(id);
+        long now = System.currentTimeMillis();
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat(s.h24 ? "HH:mm" : "h:mm", Locale.getDefault());
+        f.setTimeZone(tz);
+        float diff = (tz.getOffset(now) - java.util.TimeZone.getDefault().getOffset(now)) / 3600000f;
+        String off = diff == 0 ? "0" : (diff > 0 ? "+" : "") + (diff % 1 == 0 ? String.valueOf((int) diff) : String.valueOf(diff));
+        String city = id.contains("/") ? id.substring(id.lastIndexOf('/') + 1).replace('_', ' ') : id;
+        String label = id.equals("UTC") ? "UTC" : city.substring(0, Math.min(3, city.length())).toUpperCase(Locale.getDefault());
+        return new String[]{label, f.format(new java.util.Date(now)), off};
+    }
 
     private static void small(Canvas c, T s, String str, float cx, float y, float alpha) {
         font("sans-serif-light", Typeface.NORMAL, 14 * s.dp, a(TEXTC, alpha));
@@ -444,10 +462,11 @@ final class Looks {
         float r = s.w * 0.17f, cy = s.h * 0.26f, gap = 18 * s.dp;
         float l = s.w / 2f - gap / 2 - r, rr = s.w / 2f + gap / 2 + r;
         miniFace(c, s, l, cy, r, s.hour24, s.minute);
-        int utc = ((s.hour24 - s.zoneHours) % 24 + 24) % 24;
-        miniFace(c, s, rr, cy, r, utc, s.minute);
+        String zid = ZONES[0].isEmpty() ? "UTC" : ZONES[0];
+        java.util.Calendar zc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(zid));
+        miniFace(c, s, rr, cy, r, zc.get(java.util.Calendar.HOUR_OF_DAY), zc.get(java.util.Calendar.MINUTE));
         small(c, s, "LOCAL", l, cy + r + 28 * s.dp, 0.6f);
-        small(c, s, "UTC", rr, cy + r + 28 * s.dp, 0.6f);
+        small(c, s, zoneInfo(s, zid)[0], rr, cy + r + 28 * s.dp, 0.6f);
         text(c, s.hh + ":" + s.mm + (s.showSec ? ":" + s.ss : ""), s.w / 2f, cy + r + 86 * s.dp, "sans-serif-medium", Typeface.NORMAL, 28 * s.dp, WHITE);
         small(c, s, fmt("EEEE • d MMM").toUpperCase(Locale.getDefault()), s.w / 2f, cy + r + 126 * s.dp, acc(0) != 0 ? 0.8f : 0.7f);
     }
@@ -845,19 +864,19 @@ final class Looks {
     }
 
     /** Fat silver stacked digits inside four corner brackets, the date underneath. */
-    private static void bracket(Canvas c, T s) {
+    private static void bracket(Canvas c, T s, String face, int style, boolean silver) {
         float cx = s.w / 2f, bw = s.w * 0.62f, top = s.h * 0.08f;
-        float size = fit("00", "sans-serif-black", Typeface.NORMAL, bw * 0.78f, 400 * s.dp);
+        float size = fit("00", face, style, bw * 0.78f, 400 * s.dp);
         android.graphics.Rect r = new android.graphics.Rect();
-        font("sans-serif-black", Typeface.NORMAL, size, WHITE);
+        font(face, style, size, WHITE);
         P.getTextBounds("00", 0, 2, r);
         float cap = r.height(), gap = 26 * s.dp, pad = 26 * s.dp;
         float y1 = top + pad + cap, y2 = y1 + gap + cap;
         int[] cols = {a(WHITE, 1f), a(WHITE, 0.55f)};
         for (int k = 0; k < 2; k++) {
             float base = k == 0 ? y1 : y2;
-            font("sans-serif-black", Typeface.NORMAL, size, WHITE);
-            P.setShader(new LinearGradient(0, base - cap, 0, base, cols[0], cols[1], Shader.TileMode.CLAMP));
+            font(face, style, size, WHITE);
+            if (silver) P.setShader(new LinearGradient(0, base - cap, 0, base, cols[0], cols[1], Shader.TileMode.CLAMP));
             String t = k == 0 ? s.hh : s.mm;
             c.drawText(t, cx - width(t) / 2f, base, P);
         }
@@ -904,6 +923,122 @@ final class Looks {
         P.setColor(WHITE);
         c.drawPath(PATH, P);
         text(c, sub(s, fmt("EEE d MMMM")), s.w / 2f, base + 52 * s.dp, "casual", Typeface.NORMAL, 24 * s.dp, a(TEXTC, 0.95f));
+    }
+
+    /** A stencil-cut time with the written date above. */
+    private static void stencil(Canvas c, T s) {
+        String t = s.hh + ":" + s.mm;
+        float size = fit(t, "sans-serif-medium", Typeface.BOLD, s.w * 0.84f, 400 * s.dp);
+        font("sans-serif-medium", Typeface.BOLD, size, WHITE);
+        android.graphics.Rect r = new android.graphics.Rect();
+        P.getTextBounds("0", 0, 1, r);
+        float cap = r.height(), x0 = s.w / 2f - width(t) / 2f, base = s.h * 0.17f + cap;
+        text(c, sub(s, fmt("EEEE, MMMM d")), s.w / 2f, s.h * 0.09f, "sans-serif-medium", Typeface.NORMAL, 24 * s.dp, a(TEXTC, 0.95f));
+        font("sans-serif-medium", Typeface.BOLD, size, WHITE);
+        c.drawText(t, x0, base, P);
+        reset();
+        P.setColor(Color.BLACK);
+        for (int i = 0; i < t.length(); i++) {
+            if (t.charAt(i) == ':') continue;
+            font("sans-serif-medium", Typeface.BOLD, size, WHITE);
+            float x = x0 + width(t.substring(0, i)), dw = width(t.substring(i, i + 1));
+            reset();
+            P.setColor(Color.BLACK);
+            c.drawRect(x, base - cap * 0.58f, x + dw * 0.30f, base - cap * 0.52f, P);
+            c.drawRect(x + dw * 0.70f, base - cap * 0.34f, x + dw, base - cap * 0.28f, P);
+        }
+    }
+
+    private static void ring(Canvas c, T s, float cx, float cy, float r, float frac, String label) {
+        reset();
+        P.setStyle(Paint.Style.STROKE);
+        P.setStrokeWidth(7 * s.dp);
+        P.setStrokeCap(Paint.Cap.ROUND);
+        P.setColor(a(WHITE, 0.25f));
+        R.set(cx - r, cy - r, cx + r, cy + r);
+        c.drawArc(R, 0, 360, false, P);
+        P.setColor(WHITE);
+        c.drawArc(R, -90, 360 * frac, false, P);
+        text(c, label, cx, cy + 7 * s.dp, "sans-serif-medium", Typeface.BOLD, 19 * s.dp, WHITE);
+    }
+
+    /** The big time with the date over it, up to three other cities under it, and two progress rings. */
+    private static void world(Canvas c, T s) {
+        float cx = s.w / 2f;
+        text(c, sub(s, fmt("EEEE, MMMM d")), cx, s.h * 0.09f, "sans-serif-medium", Typeface.BOLD, 24 * s.dp, WHITE);
+        String t = s.hh + ":" + s.mm;
+        float size = fit(t, "sans-serif-medium", Typeface.BOLD, s.w * 0.84f, 400 * s.dp);
+        font("sans-serif-medium", Typeface.BOLD, size, WHITE);
+        android.graphics.Rect r = new android.graphics.Rect();
+        P.getTextBounds("0", 0, 1, r);
+        float base = s.h * 0.09f + 36 * s.dp + r.height();
+        c.drawText(t, cx - width(t) / 2f, base, P);
+        float y = base + 60 * s.dp, rowH = 34 * s.dp;
+        int rows = 0;
+        for (int i = 0; i < 3; i++) {
+            String[] z = zoneInfo(s, ZONES[i]);
+            if (z == null) continue;
+            textL(c, z[0], cx - 96 * s.dp, y + rows * rowH, "sans-serif-medium", Typeface.BOLD, 19 * s.dp, WHITE);
+            textL(c, z[1], cx - 6 * s.dp, y + rows * rowH, "sans-serif-medium", Typeface.NORMAL, 19 * s.dp, WHITE);
+            textL(c, z[2], cx + 78 * s.dp, y + rows * rowH, "sans-serif-medium", Typeface.BOLD, 19 * s.dp, a(WHITE, 0.8f));
+            rows++;
+        }
+        float ry = y + Math.max(1, rows) * rowH * 0.5f - 12 * s.dp, rr = 36 * s.dp;
+        float day = (s.hour24 * 60 + s.minute) / 1440f;
+        float year = Integer.parseInt(fmt("D")) / 366f;
+        ring(c, s, s.w * 0.15f, ry, rr, day, Math.round(day * 100) + "%");
+        ring(c, s, s.w * 0.85f, ry, rr, year, Math.round(year * 100) + "%");
+        small(c, s, "DAY", s.w * 0.15f, ry + rr + 28 * s.dp, 0.6f);
+        small(c, s, "YEAR", s.w * 0.85f, ry + rr + 28 * s.dp, 0.6f);
+    }
+
+    /** One rounded tile per chosen city: the name curved over the top, hour over minute, and the day. */
+    private static void cityTiles(Canvas c, T s) {
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (String z : ZONES) if (z != null && !z.isEmpty()) ids.add(z);
+        if (ids.isEmpty()) ids.add(java.util.TimeZone.getDefault().getID());
+        int n = ids.size();
+        float gap = 14 * s.dp, tw = Math.min((s.w * 0.92f - gap * (n - 1)) / n, s.w * 0.34f), th = tw * 1.12f;
+        float x0 = (s.w - (n * tw + (n - 1) * gap)) / 2f, y = s.h * 0.10f;
+        for (int i = 0; i < n; i++) {
+            java.util.TimeZone tz = java.util.TimeZone.getTimeZone(ids.get(i));
+            java.util.Calendar cal = java.util.Calendar.getInstance(tz);
+            int hr = cal.get(java.util.Calendar.HOUR_OF_DAY);
+            if (!s.h24) { hr %= 12; if (hr == 0) hr = 12; }
+            String hh = s.h24 && hr < 10 ? "0" + hr : String.valueOf(hr);
+            String mm = (cal.get(java.util.Calendar.MINUTE) < 10 ? "0" : "") + cal.get(java.util.Calendar.MINUTE);
+            String id = ids.get(i);
+            String city = (id.contains("/") ? id.substring(id.lastIndexOf('/') + 1).replace('_', ' ') : id);
+            float x = x0 + i * (tw + gap), cx = x + tw / 2f;
+            reset();
+            P.setColor(ACC != 0 ? a(ACC, 0.22f) : 0xFF3B2F28);
+            R.set(x, y, x + tw, y + th);
+            c.drawRoundRect(R, tw * 0.22f, tw * 0.22f, P);
+            // the city name along an arc over the digits
+            float ar = tw * 0.52f, acy = y + th * 0.30f + ar * 0.55f;
+            font("sans-serif-medium", Typeface.BOLD, 11 * s.dp, a(TEXTC, 0.9f));
+            P.setLetterSpacing(0.08f);
+            float arcLen = (float) Math.toRadians(120) * ar;
+            PATH.reset();
+            R.set(cx - ar, acy - ar, cx + ar, acy + ar);
+            PATH.addArc(R, 210, 120);
+            c.drawTextOnPath(city, PATH, Math.max(0, (arcLen - width(city)) / 2f), 0, P);
+            // hour over minute
+            float size = fit("00", "sans-serif-medium", Typeface.BOLD, tw * 0.56f, 200 * s.dp);
+            font("sans-serif-medium", Typeface.BOLD, size, WHITE);
+            android.graphics.Rect r = new android.graphics.Rect();
+            P.getTextBounds("00", 0, 2, r);
+            float cap = r.height(), top = y + th * 0.34f, g = 8 * s.dp;
+            text(c, hh, cx - 6 * s.dp, top + cap, "sans-serif-medium", Typeface.BOLD, size, acc(0xFFF2B98A));
+            text(c, mm, cx - 6 * s.dp, top + 2 * cap + g, "sans-serif-medium", Typeface.BOLD, size, acc(0xFFF2B98A));
+            // the day, in a small badge
+            reset();
+            P.setColor(a(WHITE, 0.22f));
+            R.set(x + tw - 26 * s.dp, y + th * 0.52f, x + tw - 8 * s.dp, y + th * 0.52f + 18 * s.dp);
+            c.drawRoundRect(R, 5 * s.dp, 5 * s.dp, P);
+            text(c, String.valueOf(cal.get(java.util.Calendar.DAY_OF_MONTH)), R.centerX(), R.centerY() + 4.5f * s.dp, "sans-serif-medium", Typeface.BOLD, 11 * s.dp, WHITE);
+        }
+        small(c, s, sub(s, fmt("EEE d MMM").toUpperCase(Locale.getDefault())), s.w / 2f, y + th + 40 * s.dp, 0.7f);
     }
 
     /** Just two rounded hands that make a tick mark. */

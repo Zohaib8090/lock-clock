@@ -44,6 +44,7 @@ public class ColorPanel extends LinearLayout {
         swatchRow("Minute hand", Prefs.HAND_M);
         swatchRow("Seconds hand", Prefs.HAND_S);
         sizeRow();
+        zoneRows();
     }
 
     private void swatchRow(String title, String key) {
@@ -92,6 +93,50 @@ public class ColorPanel extends LinearLayout {
             changed.run();
         });
         return v;
+    }
+
+    private static final String[] ZONE_IDS = {"UTC", "America/Los_Angeles", "America/Denver", "America/Chicago", "America/New_York",
+        "America/Toronto", "America/Mexico_City", "America/Sao_Paulo", "America/Argentina/Buenos_Aires", "Atlantic/Reykjavik",
+        "Europe/London", "Europe/Dublin", "Europe/Paris", "Europe/Berlin", "Europe/Madrid", "Europe/Rome", "Europe/Istanbul",
+        "Europe/Moscow", "Africa/Cairo", "Africa/Lagos", "Africa/Nairobi", "Africa/Johannesburg", "Asia/Dubai", "Asia/Riyadh",
+        "Asia/Tehran", "Asia/Karachi", "Asia/Kolkata", "Asia/Dhaka", "Asia/Bangkok", "Asia/Jakarta", "Asia/Singapore",
+        "Asia/Hong_Kong", "Asia/Shanghai", "Asia/Manila", "Asia/Tokyo", "Asia/Seoul", "Australia/Perth", "Australia/Sydney",
+        "Pacific/Auckland", "Pacific/Honolulu"};
+
+    private static String zoneName(String id) {
+        if (id == null || id.isEmpty()) return "Off";
+        return id.equals("UTC") ? "UTC" : id.substring(id.lastIndexOf('/') + 1).replace('_', ' ');
+    }
+
+    /** World-clock slots: the cities shown by the Twin clocks and World clock styles. */
+    private void zoneRows() {
+        Context c = getContext();
+        addView(Ui.text(c, "World clocks (Twin clocks, World clock)", 14, Ui.MUTED, false), Ui.lp(-2, -2, Ui.dp(c, 18)));
+        LinearLayout row = new LinearLayout(c);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        HorizontalScrollView hs = new HorizontalScrollView(c);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(row);
+        addView(hs, Ui.lp(-1, -2, Ui.dp(c, 6)));
+        for (int slot = 0; slot < 3; slot++) {
+            final int sl = slot;
+            TextView chip = Ui.chip(c, (slot + 1) + "  " + zoneName(Prefs.zones(c)[slot]), false);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = Ui.dp(c, 8);
+            chip.setOnClickListener(v -> {
+                String[] names = new String[ZONE_IDS.length + 1];
+                names[0] = "Off";
+                for (int i = 0; i < ZONE_IDS.length; i++) names[i + 1] = zoneName(ZONE_IDS[i]);
+                new android.app.AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle("World clock " + (sl + 1))
+                        .setItems(names, (d, which) -> {
+                            Prefs.setZone(c, sl, which == 0 ? "" : ZONE_IDS[which - 1]);
+                            chip.setText((sl + 1) + "  " + names[which]);
+                            changed.run();
+                        }).show();
+            });
+            row.addView(chip, lp);
+        }
     }
 
     private void sizeRow() {

@@ -27,6 +27,7 @@ final class Prefs {
     static final String HAND_H = "handH";
     static final String HAND_M = "handM";
     static final String HAND_S = "handS";
+    static final String ZONES = "worldZones";
     static final String SIZE = "clockSize";
     static final String POS_X = "clockX";
     static final String POS_Y = "clockY";
@@ -77,6 +78,18 @@ final class Prefs {
     static int handH(Context c) { return p(c).getInt(HAND_H, 0); }
     static int handM(Context c) { return p(c).getInt(HAND_M, 0); }
     static int handS(Context c) { return p(c).getInt(HAND_S, 0); }
+    /** Up to three time zone ids for the world-clock styles; an empty one is off. */
+    static String[] zones(Context c) {
+        String[] z = (p(c).getString(ZONES, "UTC,Australia/Sydney,America/New_York")).split(",", -1);
+        String[] out = {"", "", ""};
+        for (int i = 0; i < 3 && i < z.length; i++) out[i] = z[i];
+        return out;
+    }
+    static void setZone(Context c, int slot, String id) {
+        String[] z = zones(c);
+        z[slot] = id;
+        p(c).edit().putString(ZONES, z[0] + "," + z[1] + "," + z[2]).apply();
+    }
     /** Clock size in percent of the style's normal size. */
     static int size(Context c) { return p(c).getInt(SIZE, 100); }
     /** Clock position offset in percent of the screen width / height (0 = where the style puts it). */
