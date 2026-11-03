@@ -30,6 +30,7 @@ public class PreviewActivity extends Activity {
         clock.setStyle(getIntent().getIntExtra(EXTRA_STYLE, Prefs.style(this)));
         clock.setUse24h(getIntent().getBooleanExtra("h24", Prefs.h24(this)));
         clock.setShowSeconds(getIntent().getBooleanExtra("seconds", Prefs.seconds(this)));
+        clock.applyPrefs(this);
         clock.setOnClickListener(v -> finish());
         setContentView(clock);
     }

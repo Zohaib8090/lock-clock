@@ -101,6 +101,7 @@ public class LayoutEditorActivity extends Activity {
         ClockView cv = new ClockView(this);
         cv.setStyle(Prefs.style(this));
         cv.setUse24h(Prefs.h24(this));
+        cv.applyPrefs(this);
         previewHolder.addView(cv, new FrameLayout.LayoutParams(-1, -1));
 
         listCard.removeAllViews();

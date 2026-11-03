@@ -86,11 +86,19 @@ final class MoreStyles {
     private static final RectF R = new RectF();
     private static final Path PATH = new Path();
 
-    private static final int WHITE = Color.WHITE;
-    private static final int TEAL = 0xFF5EEAD4;
-    private static final int CYAN = 0xFF7DE2FF;
-    private static final int AMBER = 0xFFFFC857;
-    private static final int MINT = 0xFFA6FFCB;
+    // The palette. Settings can replace the clock colour, the accents and the date/label colour.
+    private static int WHITE = Color.WHITE, TEXTC = Color.WHITE;
+    private static int TEAL = 0xFF5EEAD4, CYAN = 0xFF7DE2FF, AMBER = 0xFFFFC857, MINT = 0xFFA6FFCB;
+
+    /** 0 keeps a colour as the style draws it. */
+    static void colors(int main, int accent, int text) {
+        WHITE = main != 0 ? main : Color.WHITE;
+        TEXTC = text != 0 ? text : WHITE;
+        TEAL = accent != 0 ? accent : 0xFF5EEAD4;
+        CYAN = accent != 0 ? accent : 0xFF7DE2FF;
+        AMBER = accent != 0 ? accent : 0xFFFFC857;
+        MINT = accent != 0 ? accent : 0xFFA6FFCB;
+    }
 
     private static int a(int color, float alpha) {
         return Color.argb(Math.max(0, Math.min(255, (int) (alpha * 255))), Color.red(color), Color.green(color), Color.blue(color));
@@ -125,13 +133,13 @@ final class MoreStyles {
     }
 
     private static void label(Canvas c, T s, String str, float cx, float y, float alpha) {
-        font("sans-serif-light", Typeface.NORMAL, 10 * s.dp, a(WHITE, alpha));
+        font("sans-serif-light", Typeface.NORMAL, 10 * s.dp, a(TEXTC, alpha));
         P.setLetterSpacing(0.3f);
         c.drawText(str, cx - width(str) / 2f, y, P);
     }
 
     private static void dateLine(Canvas c, T s, float cx, float y, float alpha) {
-        font("sans-serif-light", Typeface.NORMAL, 15 * s.dp, a(WHITE, alpha));
+        font("sans-serif-light", Typeface.NORMAL, 15 * s.dp, a(TEXTC, alpha));
         P.setLetterSpacing(0.12f);
         c.drawText(s.date, cx - width(s.date) / 2f, y, P);
     }

@@ -54,6 +54,30 @@ public class ClockView extends View {
 
     private static final long FLIP_MS = 520;
 
+    private int main = Color.WHITE, accent, text;
+    private int sizePct = 100;
+    private float virtW, virtH;
+
+    private int mainA(int a) { return Color.argb(a, Color.red(main), Color.green(main), Color.blue(main)); }
+    private int textA(int a) { int t = text != 0 ? text : main; return Color.argb(a, Color.red(t), Color.green(t), Color.blue(t)); }
+    private int acc(int def) { return accent != 0 ? accent : def; }
+
+    /**
+     * Draws the clock as if on a screen of this size, then scales it to fit the view. Used by the
+     * previews, which are smaller than the screen the styles are laid out for.
+     */
+    void setDesignSize(float w, float h) { virtW = w; virtH = h; invalidate(); }
+
+    /** Takes the colours and size from settings (0 = the style's own colour). */
+    void applyPrefs(Context c) {
+        main = Prefs.colorMain(c) != 0 ? Prefs.colorMain(c) : Color.WHITE;
+        accent = Prefs.colorAccent(c);
+        text = Prefs.colorText(c);
+        sizePct = Prefs.size(c);
+        MoreStyles.colors(Prefs.colorMain(c), accent, text);
+        invalidate();
+    }
+
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final float dp;
@@ -108,13 +132,18 @@ public class ClockView extends View {
         p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         p.setTextSize(17 * dp);
         p.setLetterSpacing(0.12f);
-        p.setColor(Color.argb((int) (alpha * 255), 255, 255, 255));
+        p.setColor(textA((int) (alpha * 255)));
         drawCentered(c, dateFmt.format(Calendar.getInstance().getTime()).toUpperCase(Locale.getDefault()) + dateSuffix, cx, y);
     }
 
     @Override
     protected void onDraw(Canvas c) {
-        final int w = getWidth(), fullH = getHeight();
+        float fit = 1f, offX = 0f;
+        if (virtW > 0) {
+            fit = Math.min(getWidth() / virtW, getHeight() / virtH);
+            offX = (getWidth() - virtW * fit) / 2f;
+        }
+        final int w = virtW > 0 ? (int) virtW : getWidth(), fullH = virtW > 0 ? (int) virtH : getHeight();
         // The Lock screen style uses the whole height (it mirrors the real lock screen);
         // the others are drawn in the upper part so widgets and music fit underneath.
         final int h = style == 0 ? fullH : (int) (fullH * 0.56f);
@@ -141,7 +170,11 @@ public class ClockView extends View {
         final float t = (SystemClock.uptimeMillis() - t0) / 1000f;
         boolean animated = false;
         c.save();
+        c.translate(offX, 0);
+        c.scale(fit, fit);
+        c.clipRect(0, 0, w, fullH);
         c.translate(shiftX, shiftY);
+        c.scale(sizePct / 100f, sizePct / 100f, w / 2f, 0); // the size setting, from the top centre
         switch (style) {
             case 0: drawLockScreen(c, w, h, ts + sec); break;
             case 1: drawGlow(c, w, h, ts + sec, t); animated = true; break;
@@ -173,14 +206,14 @@ public class ClockView extends View {
         p.setAntiAlias(true);
         p.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
         fit(p, time, w * 0.50f);
-        p.setColor(Color.WHITE);
+        p.setColor(main);
         float base = h * 0.205f;
         drawCentered(c, time, w / 2f, base);
         p.reset();
         p.setAntiAlias(true);
         p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         p.setTextSize(15 * dp);
-        p.setColor(Color.argb(210, 255, 255, 255));
+        p.setColor(textA(210));
         drawCentered(c, new SimpleDateFormat("EEE d MMMM", Locale.getDefault()).format(
                 Calendar.getInstance().getTime()), w / 2f, base + 38 * dp);
     }
@@ -192,8 +225,8 @@ public class ClockView extends View {
         p.setAntiAlias(true);
         p.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
         fit(p, time, w * 0.82f);
-        p.setColor(Color.WHITE);
-        p.setShadowLayer(dp * (10 + 14 * breath), 0, 0, Color.argb(190, 150, 205, 255));
+        p.setColor(main);
+        p.setShadowLayer(dp * (10 + 14 * breath), 0, 0, acc(Color.argb(190, 150, 205, 255)));
         float base = h * 0.42f;
         drawCentered(c, time, w / 2f, base);
         drawDate(c, w / 2f, base + 40 * dp, 0.7f);
@@ -207,7 +240,7 @@ public class ClockView extends View {
         fit(p, "00", w * 0.62f);
         float size = p.getTextSize();
         float top = h * 0.40f;
-        p.setColor(Color.WHITE);
+        p.setColor(main);
         drawCentered(c, hs, w / 2f, top);
         p.setColor(Color.rgb(165, 190, 215));
         drawCentered(c, ms, w / 2f, top + size * 0.95f);
@@ -262,7 +295,7 @@ public class ClockView extends View {
         c.drawRoundRect(rect, r, r, p);
         p.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         fit(p, "00", cw * 0.76f);
-        p.setColor(Color.WHITE);
+        p.setColor(main);
         drawCentered(c, text, x + cw / 2f, y + ch / 2f + p.getTextSize() * 0.36f);
         c.restore();
     }
@@ -272,7 +305,7 @@ public class ClockView extends View {
         float cx = w / 2f, cy = h * 0.40f, r = w * 0.36f;
         p.reset();
         p.setAntiAlias(true);
-        p.setColor(Color.WHITE);
+        p.setColor(main);
         for (int i = 0; i < 12; i++) {
             double a = Math.toRadians(i * 30);
             float big = i % 3 == 0 ? 5 * dp : 2.5f * dp;
@@ -288,9 +321,9 @@ public class ClockView extends View {
         hand(c, cx, cy, min * 6f, r * 0.80f);
         if (showSeconds) {
             p.setStrokeWidth(1.6f * dp);
-            p.setColor(Color.rgb(120, 220, 205));
+            p.setColor(acc(Color.rgb(120, 220, 205)));
             hand(c, cx, cy, (cal.get(Calendar.SECOND) + cal.get(Calendar.MILLISECOND) / 1000f) * 6f, r * 0.92f);
-            p.setColor(Color.WHITE);
+            p.setColor(main);
         }
         p.setStyle(Paint.Style.FILL);
         c.drawCircle(cx, cy, 6 * dp, p);
@@ -310,7 +343,7 @@ public class ClockView extends View {
         fit(p, time, w * 0.84f);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(2.2f * dp);
-        p.setColor(Color.WHITE);
+        p.setColor(main);
         float base = h * 0.42f;
         drawCentered(c, time, w / 2f, base);
         // thin line that slowly breathes under the digits
@@ -330,14 +363,14 @@ public class ClockView extends View {
         p.setStrokeWidth(1.5f * dp);
         for (int i = 0; i < 3; i++) {
             float ph = ((t + i * 1.7f) % 5f) / 5f;
-            p.setColor(Color.argb((int) (120 * (1f - ph)), 255, 255, 255));
+            p.setColor(mainA((int) (120 * (1f - ph))));
             c.drawCircle(cx, cy, w * (0.12f + 0.38f * ph), p);
         }
         p.reset();
         p.setAntiAlias(true);
         p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         fit(p, time, w * 0.62f * (1f + 0.02f * (float) Math.sin(t * 1.6)));
-        p.setColor(Color.argb((int) (255 * (0.86f + 0.14f * (float) Math.sin(t * 1.6))), 255, 255, 255));
+        p.setColor(mainA((int) (255 * (0.86f + 0.14f * (float) Math.sin(t * 1.6)))));
         drawCentered(c, time, cx, cy + p.getTextSize() * 0.35f);
         drawDate(c, cx, cy + w * 0.5f + 20 * dp, 0.6f);
     }
@@ -362,13 +395,13 @@ public class ClockView extends View {
         p.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         p.setTextSize(100f);
         p.setTextSize(Math.min(64 * dp, 100f * w * 0.76f / Math.max(1f, p.measureText(hourWord))));
-        p.setColor(Color.WHITE);
+        p.setColor(main);
         c.drawText(hourWord, x, y, p);
         float s1 = p.getTextSize();
         p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         p.setTextSize(100f);
         p.setTextSize(Math.min(s1 * 0.8f, 100f * w * 0.76f / Math.max(1f, p.measureText(minWord))));
-        p.setColor(Color.rgb(150, 200, 255));
+        p.setColor(acc(Color.rgb(150, 200, 255)));
         c.drawText(minWord, x, y + p.getTextSize() * 1.15f, p);
         float dy = y + s1 * 0.8f * 1.15f + 52 * dp;
         p.reset();
@@ -376,7 +409,7 @@ public class ClockView extends View {
         p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         p.setTextSize(15 * dp);
         p.setLetterSpacing(0.12f);
-        p.setColor(Color.argb(165, 255, 255, 255));
+        p.setColor(mainA(165));
         c.drawText(dateFmt.format(Calendar.getInstance().getTime()).toUpperCase(Locale.getDefault()) + dateSuffix, x, dy, p);
     }
 
@@ -388,17 +421,17 @@ public class ClockView extends View {
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(9 * dp);
         p.setStrokeCap(Paint.Cap.ROUND);
-        p.setColor(Color.argb(38, 255, 255, 255));
+        p.setColor(mainA(38));
         c.drawCircle(cx, cy, r, p);
         float frac = (cal.get(Calendar.SECOND) + cal.get(Calendar.MILLISECOND) / 1000f) / 60f;
-        p.setColor(Color.rgb(120, 220, 205));
+        p.setColor(acc(Color.rgb(120, 220, 205)));
         rect.set(cx - r, cy - r, cx + r, cy + r);
         c.drawArc(rect, -90f, Math.max(1f, frac * 360f), false, p);
         p.reset();
         p.setAntiAlias(true);
         p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         fit(p, time, r * 1.45f);
-        p.setColor(Color.WHITE);
+        p.setColor(main);
         drawCentered(c, time, cx, cy + p.getTextSize() * 0.35f);
         drawDate(c, cx, cy + r + 56 * dp, 0.65f);
     }
@@ -419,13 +452,13 @@ public class ClockView extends View {
             for (int bit = 0; bit < rows[col]; bit++) {
                 boolean on = (digits[col] >> bit & 1) == 1;
                 float y = top + (3 - bit) * step;
-                p.setColor(on ? Color.WHITE : Color.argb(45, 255, 255, 255));
+                p.setColor(on ? main : mainA(45));
                 c.drawCircle(x, y, rad, p);
             }
         }
         p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         p.setTextSize(30 * dp);
-        p.setColor(Color.argb(210, 255, 255, 255));
+        p.setColor(textA(210));
         drawCentered(c, time, w / 2f, top + 3 * step + 66 * dp);
         drawDate(c, w / 2f, top + 3 * step + 100 * dp, 0.6f);
     }
@@ -435,8 +468,8 @@ public class ClockView extends View {
         p.reset();
         p.setAntiAlias(true);
         p.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
-        fit(p, "00", w * 0.86f);
-        p.setColor(Color.WHITE);
+        fit(p, "00", w * 0.70f);
+        p.setColor(main);
         float base = h * 0.46f;
         drawCentered(c, hs, w / 2f, base);
         float pw = w * 0.34f, ph = 54 * dp, py = base + 22 * dp;
@@ -444,7 +477,7 @@ public class ClockView extends View {
         p.setAntiAlias(true);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(2 * dp);
-        p.setColor(Color.rgb(255, 190, 120));
+        p.setColor(acc(Color.rgb(255, 190, 120)));
         rect.set(w / 2f - pw / 2f, py, w / 2f + pw / 2f, py + ph);
         c.drawRoundRect(rect, ph / 2f, ph / 2f, p);
         p.setStyle(Paint.Style.FILL);
@@ -463,18 +496,18 @@ public class ClockView extends View {
         p.setAntiAlias(true);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.5f * dp);
-        p.setColor(Color.argb(60, 255, 255, 255));
+        p.setColor(mainA(60));
         c.drawCircle(cx, cy, r, p);
         c.drawCircle(cx, cy, r2, p);
         p.setStyle(Paint.Style.FILL);
-        orbitDot(c, cx, cy, r, min * 6f, 9 * dp, Color.rgb(120, 220, 205));
-        orbitDot(c, cx, cy, r2, hour * 30f, 7 * dp, Color.rgb(255, 190, 120));
-        if (showSeconds) orbitDot(c, cx, cy, r * 1.12f, cal.get(Calendar.SECOND) * 6f, 4 * dp, Color.WHITE);
+        orbitDot(c, cx, cy, r, min * 6f, 9 * dp, acc(Color.rgb(120, 220, 205)));
+        orbitDot(c, cx, cy, r2, hour * 30f, 7 * dp, acc(Color.rgb(255, 190, 120)));
+        if (showSeconds) orbitDot(c, cx, cy, r * 1.12f, cal.get(Calendar.SECOND) * 6f, 4 * dp, acc(Color.WHITE));
         p.reset();
         p.setAntiAlias(true);
         p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         fit(p, time, r2 * 1.25f);
-        p.setColor(Color.WHITE);
+        p.setColor(main);
         drawCentered(c, time, cx, cy + p.getTextSize() * 0.35f);
         drawDate(c, cx, cy + r + 56 * dp, 0.65f);
     }

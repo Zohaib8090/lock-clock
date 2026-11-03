@@ -21,6 +21,10 @@ final class Prefs {
     static final String DIM_LEVEL = "dimLevel";
     static final String H24 = "h24";
     static final String SECONDS = "seconds";
+    static final String COLOR_MAIN = "colorMain";
+    static final String COLOR_ACCENT = "colorAccent";
+    static final String COLOR_TEXT = "colorText";
+    static final String SIZE = "clockSize";
     static final String MUSIC = "music";
     static final String POCKET = "pocket";
     static final String HOLD = "hold";
@@ -61,6 +65,12 @@ final class Prefs {
     static int brightness(Context c) { return p(c).getInt(BRIGHTNESS, 3); }
     static boolean extraDim(Context c) { return p(c).getBoolean(EXTRA_DIM, true); }
     static int dimLevel(Context c) { return p(c).getInt(DIM_LEVEL, 80); }
+    /** Clock colour, accent colour (seconds, pills, highlights) and date/label colour; 0 = the style's own. */
+    static int colorMain(Context c) { return p(c).getInt(COLOR_MAIN, 0); }
+    static int colorAccent(Context c) { return p(c).getInt(COLOR_ACCENT, 0); }
+    static int colorText(Context c) { return p(c).getInt(COLOR_TEXT, 0); }
+    /** Clock size in percent of the style's normal size. */
+    static int size(Context c) { return p(c).getInt(SIZE, 100); }
     static boolean seconds(Context c) { return p(c).getBoolean(SECONDS, false); }
     static boolean h24(Context c) { return p(c).getBoolean(H24, true); }
     static boolean music(Context c) { return p(c).getBoolean(MUSIC, true); }

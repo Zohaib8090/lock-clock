@@ -32,6 +32,8 @@ public class StyleActivity extends Activity {
         clock.setStyle(start);
         clock.setUse24h(Prefs.h24(this));
         clock.setShowSeconds(Prefs.seconds(this));
+        clock.applyPrefs(this);
+        clock.setDesignSize(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
 
         TextView title = Ui.text(this, ClockView.STYLES[start], 18, Ui.TEXT, true);
         TextView count = Ui.text(this, (start + 1) + " / " + ClockView.STYLES.length, 13, Ui.MUTED, false);
@@ -39,6 +41,19 @@ public class StyleActivity extends Activity {
         done.setBackground(Ui.shape(this, Ui.ACCENT, 20, 0));
         done.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), Ui.dp(this, 10));
         done.setOnClickListener(v -> finish());
+
+        ColorPanel colors = new ColorPanel(this, () -> clock.applyPrefs(this));
+        android.widget.ScrollView colorScroll = new android.widget.ScrollView(this);
+        colorScroll.addView(colors);
+        colorScroll.setVisibility(View.GONE);
+        TextView paint = Ui.text(this, "Customize", 15, Ui.TEXT, true);
+        paint.setBackground(Ui.shape(this, Ui.SURFACE, 20, Ui.LINE));
+        paint.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 10));
+        paint.setOnClickListener(v -> {
+            boolean open = colorScroll.getVisibility() != View.VISIBLE;
+            colorScroll.setVisibility(open ? View.VISIBLE : View.GONE);
+            paint.setText(open ? "Hide" : "Customize");
+        });
 
         StyleWheel wheel = new StyleWheel(this, ClockView.STYLES, start);
         wheel.setListener(i -> {
@@ -55,7 +70,10 @@ public class StyleActivity extends Activity {
         LinearLayout head = Ui.row(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(names, new LinearLayout.LayoutParams(0, -2, 1f));
-        head.addView(done);
+        head.addView(paint);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-2, -2);
+        dl.leftMargin = Ui.dp(this, 8);
+        head.addView(done, dl);
 
         LinearLayout panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
@@ -64,6 +82,12 @@ public class StyleActivity extends Activity {
         panel.setPadding(pad, Ui.dp(this, 16), pad, Ui.dp(this, 18));
         panel.addView(head);
         panel.addView(wheel, Ui.lp(-1, Ui.dp(this, 64), Ui.dp(this, 12)));
+        int maxH = (int) (getResources().getDisplayMetrics().heightPixels * 0.34f);
+        panel.addView(colorScroll, Ui.lp(-1, -2, Ui.dp(this, 6)));
+        colorScroll.getViewTreeObserver().addOnPreDrawListener(() -> { // keep the colour list from eating the preview
+            if (colorScroll.getHeight() > maxH) colorScroll.getLayoutParams().height = maxH;
+            return true;
+        });
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
