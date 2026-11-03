@@ -46,7 +46,7 @@ public class ClockView extends View {
             case 7: return 0.40f;
             case 8: return 0.56f;
             case 9: return 0.50f;
-            case 10: return 0.47f;
+            case 10: return 0.50f;
             case 11: return 0.56f;
             default: return 0.50f;
         }
@@ -471,14 +471,26 @@ public class ClockView extends View {
 
     // 10 - a huge thin hour, the minutes in a pill under it
     private void drawBigHour(Canvas c, int w, int h, String hs, String ms) {
+        // the hour huge, the minutes underneath at a size you can read as part of the time, and a small
+        // pill with the seconds (or AM/PM); every size is measured from the real glyph height
+        android.graphics.Rect r = new android.graphics.Rect();
         p.reset();
         p.setAntiAlias(true);
         p.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
-        fit(p, "00", w * 0.70f);
+        fit(p, "00", w * 0.62f);
         p.setColor(main);
-        float base = h * 0.46f;
-        drawCentered(c, hs, w / 2f, base);
-        float pw = w * 0.34f, ph = 54 * dp, py = base + 22 * dp;
+        p.getTextBounds("00", 0, 2, r);
+        float hCap = r.height(), top = h * 0.06f;
+        drawCentered(c, hs, w / 2f, top + hCap);
+        float mSize;
+        p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        fit(p, "00", w * 0.34f);
+        mSize = p.getTextSize();
+        p.getTextBounds("00", 0, 2, r);
+        float mBase = top + hCap + 24 * dp + r.height();
+        p.setColor(mainA(235));
+        drawCentered(c, ms, w / 2f, mBase);
+        float pw = 120 * dp, ph = 40 * dp, py = mBase + 26 * dp;
         p.reset();
         p.setAntiAlias(true);
         p.setStyle(Paint.Style.STROKE);
@@ -488,9 +500,10 @@ public class ClockView extends View {
         c.drawRoundRect(rect, ph / 2f, ph / 2f, p);
         p.setStyle(Paint.Style.FILL);
         p.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        p.setTextSize(30 * dp);
-        drawCentered(c, ms, w / 2f, py + ph / 2f + 10.5f * dp);
-        drawDate(c, w / 2f, py + ph + 44 * dp, 0.6f);
+        p.setTextSize(22 * dp);
+        String tag = showSeconds ? two(Calendar.getInstance().get(Calendar.SECOND)) : (h24 ? "24H" : (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) >= 12 ? "PM" : "AM"));
+        drawCentered(c, tag, w / 2f, py + ph / 2f + 8 * dp);
+        drawDate(c, w / 2f, py + ph + 40 * dp, 0.6f);
     }
 
     // 11 - two rings with a dot each: the outer one is the minute, the inner one the hour
