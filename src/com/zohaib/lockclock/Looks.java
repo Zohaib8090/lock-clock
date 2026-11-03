@@ -31,7 +31,7 @@ final class Looks {
         "Wide thin", "Mono stack", "Tall fade", "Pixel", "Twin clocks", "Serif", "Sun dot", "Info list",
         "Bold numerals", "Dial ring", "Thin stack", "Spiral", "Techno", "Vertical line", "Quote",
         "Arc date", "Letters", "Watch", "Two tone", "Eyes", "Cut analog", "Heart", "Scallop", "Sideways",
-        "Bold stack", "Boxed", "Check hands", "Panel"};
+        "Bold stack", "Boxed", "Check hands", "Panel", "Bracket", "Chalk"};
 
     static boolean animated(int i) {
         return i == 15 || i == 18 || i == 20 || i == 28 || i == 30;
@@ -75,7 +75,9 @@ final class Looks {
             case 33: boldStack(c, s); break;
             case 34: boxed(c, s); break;
             case 35: checkHands(c, s); break;
-            default: panel(c, s); break;
+            case 36: panel(c, s); break;
+            case 37: bracket(c, s); break;
+            default: chalk(c, s); break;
         }
     }
 
@@ -840,6 +842,68 @@ final class Looks {
         android.graphics.Rect r = new android.graphics.Rect();
         P.getTextBounds(t, 0, t.length(), r);
         c.drawText(t, s.w / 2f - width(t) / 2f, y + ph - (ph - 52 * s.dp - r.height()) / 2f - 4 * s.dp, P);
+    }
+
+    /** Fat silver stacked digits inside four corner brackets, the date underneath. */
+    private static void bracket(Canvas c, T s) {
+        float cx = s.w / 2f, bw = s.w * 0.62f, top = s.h * 0.08f;
+        float size = fit("00", "sans-serif-black", Typeface.NORMAL, bw * 0.78f, 400 * s.dp);
+        android.graphics.Rect r = new android.graphics.Rect();
+        font("sans-serif-black", Typeface.NORMAL, size, WHITE);
+        P.getTextBounds("00", 0, 2, r);
+        float cap = r.height(), gap = 26 * s.dp, pad = 26 * s.dp;
+        float y1 = top + pad + cap, y2 = y1 + gap + cap;
+        int[] cols = {a(WHITE, 1f), a(WHITE, 0.55f)};
+        for (int k = 0; k < 2; k++) {
+            float base = k == 0 ? y1 : y2;
+            font("sans-serif-black", Typeface.NORMAL, size, WHITE);
+            P.setShader(new LinearGradient(0, base - cap, 0, base, cols[0], cols[1], Shader.TileMode.CLAMP));
+            String t = k == 0 ? s.hh : s.mm;
+            c.drawText(t, cx - width(t) / 2f, base, P);
+        }
+        float bottom = y2 + 46 * s.dp;
+        reset();
+        P.setStyle(Paint.Style.STROKE);
+        P.setStrokeWidth(2.5f * s.dp);
+        P.setStrokeCap(Paint.Cap.SQUARE);
+        P.setColor(a(WHITE, 0.9f));
+        float l = cx - bw / 2f, rgt = cx + bw / 2f, arm = 22 * s.dp;
+        float[][] corners = {{l, top, 1, 1}, {rgt, top, -1, 1}, {l, bottom, 1, -1}, {rgt, bottom, -1, -1}};
+        for (float[] q : corners) {
+            c.drawLine(q[0], q[1], q[0] + q[2] * arm, q[1], P);
+            c.drawLine(q[0], q[1], q[0], q[1] + q[3] * arm, P);
+        }
+        small(c, s, sub(s, fmt("EEE d MMMM")), cx, bottom - 12 * s.dp, 1f);
+    }
+
+    /** Chalk-sketch digits: outlined and filled with diagonal hatching, the date written below. */
+    private static void chalk(Canvas c, T s) {
+        String t = s.hh + ":" + s.mm;
+        float size = fit(t, "serif", Typeface.NORMAL, s.w * 0.90f, 400 * s.dp);
+        font("serif", Typeface.NORMAL, size, WHITE);
+        android.graphics.Rect r = new android.graphics.Rect();
+        P.getTextBounds(t, 0, t.length(), r);
+        float x = s.w / 2f - width(t) / 2f, base = s.h * 0.10f + r.height();
+        PATH.reset();
+        P.getTextPath(t, 0, t.length(), x, base, PATH);
+        c.save();
+        c.clipPath(PATH);
+        reset();
+        P.setStyle(Paint.Style.STROKE);
+        P.setStrokeWidth(1.6f * s.dp);
+        P.setColor(a(WHITE, 0.75f));
+        float step = 6 * s.dp, top = base - r.height(), h = r.height();
+        for (float d = -h; d < s.w; d += step) c.drawLine(x + d, base, x + d + h, top, P);
+        P.setColor(a(WHITE, 0.35f));
+        for (float d = -h + step / 2; d < s.w; d += step * 2) c.drawLine(x + d + h, base, x + d, top, P);
+        c.restore();
+        reset();
+        P.setStyle(Paint.Style.STROKE);
+        P.setStrokeWidth(2.4f * s.dp);
+        P.setStrokeJoin(Paint.Join.ROUND);
+        P.setColor(WHITE);
+        c.drawPath(PATH, P);
+        text(c, sub(s, fmt("EEE d MMMM")), s.w / 2f, base + 52 * s.dp, "casual", Typeface.NORMAL, 24 * s.dp, a(TEXTC, 0.95f));
     }
 
     /** Just two rounded hands that make a tick mark. */
