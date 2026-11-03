@@ -26,7 +26,7 @@ import java.util.Locale;
 /** Draws the clock in one of several styles. Everything is white on transparent/black. */
 public class ClockView extends View {
     static final String[] STYLES = concat(new String[]{"Lock screen", "Glow", "Stacked", "Flip", "Analog", "Outline", "Pulse",
-            "Words", "Ring", "Dots", "Big hour", "Orbit"}, MoreStyles.NAMES);
+            "Words", "Ring", "Dots", "Big hour", "Orbit"}, concat(MoreStyles.NAMES, Looks.NAMES));
 
     private static String[] concat(String[] a, String[] b) {
         String[] r = java.util.Arrays.copyOf(a, a.length + b.length);
@@ -190,8 +190,14 @@ public class ClockView extends View {
             case 11: drawOrbit(c, w, h, ts, cal); break;
             default:
                 MoreStyles.fill(more, cal, h24, showSeconds, w, h, dp, t);
-                MoreStyles.draw(c, style - MoreStyles.BASE, more);
-                animated = MoreStyles.animated(style - MoreStyles.BASE);
+                int k = style - MoreStyles.BASE;
+                if (k < MoreStyles.NAMES.length) {
+                    MoreStyles.draw(c, k, more);
+                    animated = MoreStyles.animated(k);
+                } else {
+                    Looks.draw(c, k - MoreStyles.NAMES.length, more);
+                    animated = Looks.animated(k - MoreStyles.NAMES.length);
+                }
                 break;
         }
         c.restore();

@@ -82,16 +82,17 @@ final class MoreStyles {
 
     private static String two(int v) { return v < 10 ? "0" + v : String.valueOf(v); }
 
-    private static final Paint P = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private static final RectF R = new RectF();
-    private static final Path PATH = new Path();
+    static final Paint P = new Paint(Paint.ANTI_ALIAS_FLAG);
+    static final RectF R = new RectF();
+    static final Path PATH = new Path();
 
     // The palette. Settings can replace the clock colour, the accents and the date/label colour.
-    private static int WHITE = Color.WHITE, TEXTC = Color.WHITE;
-    private static int TEAL = 0xFF5EEAD4, CYAN = 0xFF7DE2FF, AMBER = 0xFFFFC857, MINT = 0xFFA6FFCB;
+    static int WHITE = Color.WHITE, TEXTC = Color.WHITE, ACC = 0;
+    static int TEAL = 0xFF5EEAD4, CYAN = 0xFF7DE2FF, AMBER = 0xFFFFC857, MINT = 0xFFA6FFCB;
 
     /** 0 keeps a colour as the style draws it. */
     static void colors(int main, int accent, int text) {
+        ACC = accent;
         WHITE = main != 0 ? main : Color.WHITE;
         TEXTC = text != 0 ? text : WHITE;
         TEAL = accent != 0 ? accent : 0xFF5EEAD4;
@@ -100,51 +101,51 @@ final class MoreStyles {
         MINT = accent != 0 ? accent : 0xFFA6FFCB;
     }
 
-    private static int a(int color, float alpha) {
+    static int a(int color, float alpha) {
         return Color.argb(Math.max(0, Math.min(255, (int) (alpha * 255))), Color.red(color), Color.green(color), Color.blue(color));
     }
 
-    private static void reset() { P.reset(); P.setAntiAlias(true); }
+    static void reset() { P.reset(); P.setAntiAlias(true); }
 
-    private static void font(String name, int style, float size, int color) {
+    static void font(String name, int style, float size, int color) {
         reset();
         P.setTypeface(Typeface.create(name, style));
         P.setTextSize(size);
         P.setColor(color);
     }
 
-    private static float width(String s) { return P.measureText(s); }
+    static float width(String s) { return P.measureText(s); }
 
     /** Text centred on cx with the given baseline. */
-    private static void text(Canvas c, String s, float cx, float base, String name, int style, float size, int color) {
+    static void text(Canvas c, String s, float cx, float base, String name, int style, float size, int color) {
         font(name, style, size, color);
         c.drawText(s, cx - width(s) / 2f, base, P);
     }
 
-    private static void textL(Canvas c, String s, float x, float base, String name, int style, float size, int color) {
+    static void textL(Canvas c, String s, float x, float base, String name, int style, float size, int color) {
         font(name, style, size, color);
         c.drawText(s, x, base, P);
     }
 
     /** The biggest size (up to max) at which s fits in the given width. */
-    private static float fit(String s, String name, int style, float width, float max) {
+    static float fit(String s, String name, int style, float width, float max) {
         font(name, style, 100f, WHITE);
         return Math.min(max, 100f * width / Math.max(1f, width(s)));
     }
 
-    private static void label(Canvas c, T s, String str, float cx, float y, float alpha) {
+    static void label(Canvas c, T s, String str, float cx, float y, float alpha) {
         font("sans-serif-light", Typeface.NORMAL, 10 * s.dp, a(TEXTC, alpha));
         P.setLetterSpacing(0.3f);
         c.drawText(str, cx - width(str) / 2f, y, P);
     }
 
-    private static void dateLine(Canvas c, T s, float cx, float y, float alpha) {
+    static void dateLine(Canvas c, T s, float cx, float y, float alpha) {
         font("sans-serif-light", Typeface.NORMAL, 15 * s.dp, a(TEXTC, alpha));
         P.setLetterSpacing(0.12f);
         c.drawText(s.date, cx - width(s.date) / 2f, y, P);
     }
 
-    private static String time(T s) { return s.hh + ":" + s.mm; }
+    static String time(T s) { return s.hh + ":" + s.mm; }
 
     static void draw(Canvas c, int i, T s) {
         switch (i) {
@@ -235,7 +236,7 @@ final class MoreStyles {
         }
     }
 
-    private static final int[][] GLYPH = {
+    static final int[][] GLYPH = {
             {14, 17, 19, 21, 25, 17, 14}, {4, 12, 4, 4, 4, 4, 14}, {14, 17, 1, 6, 8, 16, 31},
             {31, 2, 4, 2, 1, 17, 14}, {2, 6, 10, 18, 31, 2, 2}, {31, 16, 30, 1, 1, 17, 14},
             {6, 8, 16, 30, 17, 17, 14}, {31, 1, 2, 4, 8, 8, 8}, {14, 17, 17, 14, 17, 17, 14},
@@ -300,7 +301,7 @@ final class MoreStyles {
         dateLine(c, s, cx, cy + r * 1.14f + 48 * s.dp, 0.55f);
     }
 
-    private static void line(Canvas c, float cx, float cy, float deg, float len) {
+    static void line(Canvas c, float cx, float cy, float deg, float len) {
         double a = Math.toRadians(deg);
         c.drawLine(cx, cy, cx + (float) Math.sin(a) * len, cy - (float) Math.cos(a) * len, P);
     }
