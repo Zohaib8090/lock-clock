@@ -173,6 +173,7 @@ public class ClockActivity extends Activity {
         clock = new ClockView(this);
         clock.setStyle(style);
         clock.setUse24h(Prefs.h24(this));
+        clock.setShowSeconds(Prefs.seconds(this));
         root.addView(clock, new FrameLayout.LayoutParams(-1, -1));
 
         content = new LinearLayout(this);

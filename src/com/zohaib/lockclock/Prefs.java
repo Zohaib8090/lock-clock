@@ -20,6 +20,7 @@ final class Prefs {
     static final String EXTRA_DIM = "extraDim";
     static final String DIM_LEVEL = "dimLevel";
     static final String H24 = "h24";
+    static final String SECONDS = "seconds";
     static final String MUSIC = "music";
     static final String POCKET = "pocket";
     static final String HOLD = "hold";
@@ -60,6 +61,7 @@ final class Prefs {
     static int brightness(Context c) { return p(c).getInt(BRIGHTNESS, 3); }
     static boolean extraDim(Context c) { return p(c).getBoolean(EXTRA_DIM, true); }
     static int dimLevel(Context c) { return p(c).getInt(DIM_LEVEL, 80); }
+    static boolean seconds(Context c) { return p(c).getBoolean(SECONDS, false); }
     static boolean h24(Context c) { return p(c).getBoolean(H24, true); }
     static boolean music(Context c) { return p(c).getBoolean(MUSIC, true); }
     /** Hide the clock while the phone is covered (pocket) and show it again when it is taken out. */

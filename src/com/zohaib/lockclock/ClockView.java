@@ -55,7 +55,8 @@ public class ClockView extends View {
     private final SimpleDateFormat dateFmt = new SimpleDateFormat("EEE d MMMM", Locale.getDefault());
 
     private int style;
-    private boolean h24 = true;
+    private boolean h24 = true, showSeconds;
+    private String dateSuffix = "";
     private float shiftX, shiftY;
     private String lastH = "", lastM = "", oldH = "", oldM = "";
     private long flipStart = -1;
@@ -67,6 +68,7 @@ public class ClockView extends View {
 
     void setStyle(int s) { style = Math.max(0, Math.min(STYLES.length - 1, s)); invalidate(); }
     void setUse24h(boolean v) { h24 = v; invalidate(); }
+    void setShowSeconds(boolean v) { showSeconds = v; invalidate(); }
 
     /** Slowly moves the whole clock a few dp so no pixel stays lit in the same place (burn-in). */
     void shiftTo(float x, float y) {
@@ -100,7 +102,7 @@ public class ClockView extends View {
         p.setTextSize(17 * dp);
         p.setLetterSpacing(0.12f);
         p.setColor(Color.argb((int) (alpha * 255), 255, 255, 255));
-        drawCentered(c, dateFmt.format(Calendar.getInstance().getTime()).toUpperCase(Locale.getDefault()), cx, y);
+        drawCentered(c, dateFmt.format(Calendar.getInstance().getTime()).toUpperCase(Locale.getDefault()) + dateSuffix, cx, y);
     }
 
     @Override
@@ -123,23 +125,29 @@ public class ClockView extends View {
         lastH = hs;
         lastM = ms;
 
+        // Seconds: styles drawn from one time string get ":ss" on it; analog, orbit and ring show
+        // them on their own hands/dots; the rest add them to the date line.
+        final String sec = showSeconds ? ":" + two(cal.get(Calendar.SECOND)) : "";
+        final String ts = hs + ":" + ms;
+        dateSuffix = showSeconds && (style == 2 || style == 3 || style == 7 || style == 10)
+                ? "  \u00b7  " + two(cal.get(Calendar.SECOND)) + "s" : "";
         final float t = (SystemClock.uptimeMillis() - t0) / 1000f;
         boolean animated = false;
         c.save();
         c.translate(shiftX, shiftY);
         switch (style) {
-            case 0: drawLockScreen(c, w, h, hs + ":" + ms); break;
-            case 1: drawGlow(c, w, h, hs + ":" + ms, t); animated = true; break;
+            case 0: drawLockScreen(c, w, h, ts + sec); break;
+            case 1: drawGlow(c, w, h, ts + sec, t); animated = true; break;
             case 2: drawStacked(c, w, h, hs, ms); break;
             case 3: animated = drawFlip(c, w, h, hs, ms); break;
             case 4: drawAnalog(c, w, h, cal); break;
-            case 5: drawOutline(c, w, h, hs + ":" + ms, t); break;
-            case 6: drawPulse(c, w, h, hs + ":" + ms, t); animated = true; break;
+            case 5: drawOutline(c, w, h, ts + sec, t); break;
+            case 6: drawPulse(c, w, h, ts + sec, t); animated = true; break;
             case 7: drawWords(c, w, h, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE)); break;
-            case 8: drawRing(c, w, h, hs + ":" + ms, cal); break;
-            case 9: drawDots(c, w, h, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), hs + ":" + ms); break;
+            case 8: drawRing(c, w, h, ts, cal); break;
+            case 9: drawDots(c, w, h, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), ts + sec); break;
             case 10: drawBigHour(c, w, h, hs, ms); break;
-            default: drawOrbit(c, w, h, hs + ":" + ms, cal); break;
+            default: drawOrbit(c, w, h, ts, cal); break;
         }
         c.restore();
 
@@ -266,6 +274,12 @@ public class ClockView extends View {
         hand(c, cx, cy, hour * 30f, r * 0.50f);
         p.setStrokeWidth(3.5f * dp);
         hand(c, cx, cy, min * 6f, r * 0.80f);
+        if (showSeconds) {
+            p.setStrokeWidth(1.6f * dp);
+            p.setColor(Color.rgb(120, 220, 205));
+            hand(c, cx, cy, (cal.get(Calendar.SECOND) + cal.get(Calendar.MILLISECOND) / 1000f) * 6f, r * 0.92f);
+            p.setColor(Color.WHITE);
+        }
         p.setStyle(Paint.Style.FILL);
         c.drawCircle(cx, cy, 6 * dp, p);
         drawDate(c, cx, cy + r + 60 * dp, 0.65f);
@@ -351,7 +365,7 @@ public class ClockView extends View {
         p.setTextSize(15 * dp);
         p.setLetterSpacing(0.12f);
         p.setColor(Color.argb(165, 255, 255, 255));
-        c.drawText(dateFmt.format(Calendar.getInstance().getTime()).toUpperCase(Locale.getDefault()), x, dy, p);
+        c.drawText(dateFmt.format(Calendar.getInstance().getTime()).toUpperCase(Locale.getDefault()) + dateSuffix, x, dy, p);
     }
 
     // 8 - a ring that fills as the minute passes, time inside
@@ -443,6 +457,7 @@ public class ClockView extends View {
         p.setStyle(Paint.Style.FILL);
         orbitDot(c, cx, cy, r, min * 6f, 9 * dp, Color.rgb(120, 220, 205));
         orbitDot(c, cx, cy, r2, hour * 30f, 7 * dp, Color.rgb(255, 190, 120));
+        if (showSeconds) orbitDot(c, cx, cy, r * 1.12f, cal.get(Calendar.SECOND) * 6f, 4 * dp, Color.WHITE);
         p.reset();
         p.setAntiAlias(true);
         p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));

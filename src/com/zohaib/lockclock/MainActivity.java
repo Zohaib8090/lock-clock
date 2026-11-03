@@ -177,6 +177,8 @@ public class MainActivity extends Activity {
         seek(card, "Extra Dim strength", 0, 100, Prefs.DIM_LEVEL, Prefs.dimLevel(this), "%");
         Switch h24 = Ui.switchRow(this, card, "24-hour clock", Prefs.h24(this));
         h24.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.H24, on).apply());
+        Switch secs = Ui.switchRow(this, card, "Show seconds", Prefs.seconds(this));
+        secs.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.SECONDS, on).apply());
         box.addView(card, Ui.lp(-1, -2, Ui.dp(this, 20)));
     }
 
