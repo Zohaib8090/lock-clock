@@ -119,14 +119,21 @@ final class Looks {
         }
     }
 
-    /** Two stacked lines of digits centred on cy; returns the size used. */
+    /**
+     * Two stacked lines of digits starting at topY, as big as the width and blockFrac of the height
+     * allow. Measures the real glyph height (device fonts differ). Returns the bottom baseline.
+     */
     private static float stack(Canvas c, T s, String top, String bottom, String face, int style, float widthFrac,
-                               float maxFrac, float cy, int c1, int c2, float gap) {
-        float size = fit("00", face, style, s.w * widthFrac, s.h * maxFrac / 0.72f);
-        float cap = size * 0.72f, topY = cy - (2 * cap + gap) / 2f;
+                               float blockFrac, float topY, int c1, int c2, float gap) {
+        float size = fit("00", face, style, s.w * widthFrac, 400 * s.dp);
+        android.graphics.Rect r = new android.graphics.Rect();
+        P.getTextBounds("00", 0, 2, r);
+        float cap = r.height();
+        float maxCap = (s.h * blockFrac - gap) / 2f;
+        if (cap > maxCap) { size *= maxCap / cap; cap = maxCap; }
         text(c, top, s.w / 2f, topY + cap, face, style, size, c1);
         text(c, bottom, s.w / 2f, topY + 2 * cap + gap, face, style, size, c2);
-        return size;
+        return topY + 2 * cap + gap;
     }
 
     private static void wrapText(Canvas c, String str, float x, float y, float maxW, float lh) {
@@ -346,12 +353,12 @@ final class Looks {
         P.setColor(a(WHITE, 0.55f));
         R.set(cx - a * 1.08f, cy - b * 1.25f, cx + a * 1.08f, cy + b * 1.25f);
         c.drawRoundRect(R, b * 1.25f, b * 1.25f, P);
-        for (int k = 0; k < 120; k++) {
-            double ang = Math.toRadians(k * 3);
+        for (int k = 0; k < 60; k++) {
+            double ang = Math.toRadians(k * 6);
             float dx = (float) Math.sin(ang), dy = (float) -Math.cos(ang);
-            P.setColor(a(WHITE, k % 10 == 0 ? 0.95f : 0.45f));
-            P.setStrokeWidth(1.2f * s.dp);
-            c.drawLine(cx + dx * a * 0.98f, cy + dy * b * 0.98f, cx + dx * a * (k % 10 == 0 ? 0.62f : 0.80f), cy + dy * b * (k % 10 == 0 ? 0.62f : 0.80f), P);
+            P.setColor(a(WHITE, k % 5 == 0 ? 0.95f : 0.5f));
+            P.setStrokeWidth((k % 5 == 0 ? 2.5f : 1.3f) * s.dp);
+            c.drawLine(cx + dx * a * 0.98f, cy + dy * b * 0.98f, cx + dx * a * (k % 5 == 0 ? 0.74f : 0.88f), cy + dy * b * (k % 5 == 0 ? 0.74f : 0.88f), P);
         }
         float min = s.minute + s.second / 60f, hour = (s.hour24 % 12) + min / 60f;
         P.setStrokeCap(Paint.Cap.ROUND);
@@ -369,15 +376,14 @@ final class Looks {
 
     /** Wide, hairline digits in two rows; the minute takes the accent colour. */
     private static void wideThin(Canvas c, T s) {
-        stack(c, s, s.hh, s.mm, "sans-serif-thin", Typeface.NORMAL, 0.60f, 0.30f, s.h * 0.34f, WHITE, acc(0xFFD2E39A), 26 * s.dp);
+        stack(c, s, s.hh, s.mm, "sans-serif-thin", Typeface.NORMAL, 0.60f, 0.50f, s.h * 0.14f, WHITE, acc(0xFFD2E39A), 26 * s.dp);
         smallL(c, s, sub(s, fmt("EEE, d MMM")), s.w * 0.10f, s.h * 0.07f, 0.7f);
     }
 
     /** Heavy monospace digits stacked, date under. */
     private static void monoStack(Canvas c, T s) {
-        float cy = s.h * 0.32f;
-        stack(c, s, s.hh, s.mm, "monospace", Typeface.BOLD, 0.52f, 0.30f, cy, WHITE, WHITE, 18 * s.dp);
-        text(c, sub(s, fmt("EEEE, dd MMM").toUpperCase(Locale.getDefault())), s.w / 2f, cy + s.h * 0.24f, "monospace", Typeface.NORMAL, 12 * s.dp, a(TEXTC, 0.7f));
+        float bottom = stack(c, s, s.hh, s.mm, "monospace", Typeface.BOLD, 0.52f, 0.46f, s.h * 0.12f, WHITE, WHITE, 18 * s.dp);
+        text(c, sub(s, fmt("EEEE, dd MMM").toUpperCase(Locale.getDefault())), s.w / 2f, bottom + 44 * s.dp, "monospace", Typeface.NORMAL, 12 * s.dp, a(TEXTC, 0.7f));
     }
 
     /** A row of outline digits whose stroke fades out towards the bottom. */
@@ -517,37 +523,39 @@ final class Looks {
     /** Hour in the middle of a ring of minute numbers that turns as the minutes pass, with a pill on the right. */
     private static void dialRing(Canvas c, T s) {
         float cx = s.w / 2f, cy = s.h * 0.34f, r = s.w * 0.30f;
-        String[] labels = new String[12];
-        for (int k = 0; k < 12; k++) labels[k] = String.format(Locale.US, "%02d", k * 5);
         float min = s.minute + s.second / 60f;
         reset();
         P.setStyle(Paint.Style.STROKE);
         P.setStrokeWidth(1.5f * s.dp);
+        P.setColor(a(WHITE, 0.25f));
         for (int k = 0; k < 72; k++) {
-            float ang = k * 5f - min * 6f + 90f;
-            double rad = Math.toRadians(ang);
-            P.setColor(a(WHITE, 0.25f));
-            c.drawLine(cx + (float) Math.sin(rad) * r * 1.16f, cy - (float) Math.cos(rad) * r * 1.16f,
-                    cx + (float) Math.sin(rad) * r * 1.22f, cy - (float) Math.cos(rad) * r * 1.22f, P);
+            double rad = Math.toRadians(k * 5f - min * 6f + 90f);
+            c.drawLine(cx + (float) Math.sin(rad) * r * 1.18f, cy - (float) Math.cos(rad) * r * 1.18f,
+                    cx + (float) Math.sin(rad) * r * 1.25f, cy - (float) Math.cos(rad) * r * 1.25f, P);
         }
-        c.save();
-        c.rotate(-90 + 0, cx, cy);
-        ringText(c, s, cx, cy, r, labels, -min * 6f + 90f, 17 * s.dp, -1, WHITE);
-        c.restore();
-        text(c, s.hh, cx - 8 * s.dp, cy + 20 * s.dp, "sans-serif-medium", Typeface.NORMAL, 56 * s.dp, WHITE);
+        for (int k = 0; k < 12; k++) { // the minute numbers stay upright; the ring turns so the current minute is at the pill
+            double rad = Math.toRadians(k * 30f - min * 6f + 90f);
+            float nx = cx + (float) Math.sin(rad) * r, ny = cy - (float) Math.cos(rad) * r;
+            float near = (float) Math.abs(Math.sin((k * 30f - min * 6f) * Math.PI / 360.0)); // 0 at the pill
+            if (Math.abs(nx - (cx + r)) < 40 * s.dp && Math.abs(ny - cy) < 40 * s.dp) continue; // the pill covers it
+            text(c, String.format(Locale.US, "%02d", k * 5), nx, ny + 6 * s.dp, "sans-serif-medium", Typeface.NORMAL, 17 * s.dp, a(WHITE, 0.3f + 0.5f * Math.min(1f, near * 1.6f)));
+        }
+        text(c, s.hh, cx - r * 0.12f, cy + 22 * s.dp, "sans-serif-medium", Typeface.NORMAL, 60 * s.dp, WHITE);
         reset();
+        P.setColor(0xFF000000);
+        R.set(cx + r - 46 * s.dp, cy - 25 * s.dp, cx + r + 46 * s.dp, cy + 25 * s.dp);
+        c.drawRoundRect(R, 25 * s.dp, 25 * s.dp, P);
         P.setStyle(Paint.Style.STROKE);
         P.setStrokeWidth(2 * s.dp);
         P.setColor(WHITE);
-        R.set(cx + r * 0.52f, cy - 24 * s.dp, cx + r * 0.52f + 84 * s.dp, cy + 24 * s.dp);
-        c.drawRoundRect(R, 24 * s.dp, 24 * s.dp, P);
+        c.drawRoundRect(R, 25 * s.dp, 25 * s.dp, P);
         text(c, s.mm, R.centerX(), R.centerY() + 9 * s.dp, "sans-serif-medium", Typeface.NORMAL, 28 * s.dp, WHITE);
-        small(c, s, sub(s, fmt("dd MMMM yyyy").toUpperCase(Locale.getDefault())), cx, cy + r * 1.45f, 0.6f);
+        small(c, s, sub(s, fmt("dd MMMM yyyy").toUpperCase(Locale.getDefault())), cx, cy + r * 1.55f, 0.6f);
     }
 
     /** Light, tall stacked digits. */
     private static void thinStack(Canvas c, T s) {
-        stack(c, s, s.hh, s.mm, "sans-serif-thin", Typeface.NORMAL, 0.50f, 0.36f, s.h * 0.34f, WHITE, WHITE, 20 * s.dp);
+        stack(c, s, s.hh, s.mm, "sans-serif-thin", Typeface.NORMAL, 0.50f, 0.54f, s.h * 0.14f, WHITE, WHITE, 20 * s.dp);
         smallL(c, s, sub(s, fmt("EEE, d MMM")), s.w * 0.10f, s.h * 0.07f, 0.7f);
     }
 
@@ -774,23 +782,23 @@ final class Looks {
 
     /** The time on its side, with the date running along it. */
     private static void sideways(Canvas c, T s) {
-        float px = s.w * 0.20f, py = s.h * 0.60f;
-        c.save();
-        c.rotate(-90, px, py);
-        font("sans-serif-medium", Typeface.NORMAL, 52 * s.dp, WHITE);
         String t = s.hh + ":" + s.mm + (s.showSec ? ":" + s.ss : "");
+        float size = fit(t, "sans-serif-medium", Typeface.NORMAL, s.h * 0.62f, 56 * s.dp);
+        float px = s.w * 0.36f, py = s.h * 0.84f;
+        c.save();
+        c.rotate(-90, px, py); // text now runs upward from the bottom
+        font("sans-serif-medium", Typeface.NORMAL, size, WHITE);
         c.drawText(t, px, py, P);
-        float w = width(t);
         font("sans-serif-light", Typeface.NORMAL, 15 * s.dp, a(TEXTC, 0.8f));
         P.setLetterSpacing(0.1f);
-        c.drawText(fmt("EEE, d MMMM").toUpperCase(Locale.getDefault()), px + w + 26 * s.dp, py, P);
+        c.drawText(fmt("EEE, d MMMM").toUpperCase(Locale.getDefault()), px, py - size - 10 * s.dp, P); // on the line to its left
         c.restore();
     }
 
     /** Big near-white bold digits stacked, day at the top. */
     private static void boldStack(Canvas c, T s) {
         small(c, s, sub(s, fmt("EEEE dd")), s.w / 2f, s.h * 0.07f, 0.75f);
-        stack(c, s, s.hh, s.mm, "sans-serif-medium", Typeface.BOLD, 0.52f, 0.30f, s.h * 0.30f, WHITE, WHITE, 16 * s.dp);
+        stack(c, s, s.hh, s.mm, "sans-serif-medium", Typeface.BOLD, 0.52f, 0.52f, s.h * 0.12f, WHITE, WHITE, 16 * s.dp);
     }
 
     /** A framed pair of digits split by a hairline, with the day above. */
