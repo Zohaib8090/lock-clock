@@ -27,10 +27,16 @@ public class ColorPanel extends LinearLayout {
 
     private final Runnable changed;
 
-    ColorPanel(Context c, Runnable changed) {
+    ColorPanel(Context c, Runnable changed, Runnable preview) {
         super(c);
         this.changed = changed;
         setOrientation(VERTICAL);
+        TextView pv = Ui.text(c, "Preview \u2013 drag the clock to move it", 15, Ui.INK, true);
+        pv.setGravity(Gravity.CENTER);
+        pv.setBackground(Ui.shape(c, Ui.ACCENT, 20, 0));
+        pv.setPadding(Ui.dp(c, 16), Ui.dp(c, 12), Ui.dp(c, 16), Ui.dp(c, 12));
+        pv.setOnClickListener(v -> preview.run());
+        addView(pv, Ui.lp(-1, -2, Ui.dp(c, 4)));
         swatchRow("Clock", Prefs.COLOR_MAIN);
         swatchRow("Seconds & accent", Prefs.COLOR_ACCENT);
         swatchRow("Date & text", Prefs.COLOR_TEXT);

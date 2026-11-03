@@ -42,9 +42,9 @@ public class StyleActivity extends Activity {
         done.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), Ui.dp(this, 10));
         done.setOnClickListener(v -> finish());
 
-        ColorPanel colors = new ColorPanel(this, () -> clock.applyPrefs(this));
         android.widget.ScrollView colorScroll = new android.widget.ScrollView(this);
-        colorScroll.addView(colors);
+        final Runnable[] enterMove = new Runnable[1];
+        colorScroll.addView(new ColorPanel(this, () -> clock.applyPrefs(this), () -> enterMove[0].run()));
         colorScroll.setVisibility(View.GONE);
         TextView paint = Ui.text(this, "Customize", 15, Ui.TEXT, true);
         paint.setBackground(Ui.shape(this, Ui.SURFACE, 20, Ui.LINE));
@@ -89,14 +89,73 @@ public class StyleActivity extends Activity {
             return true;
         });
 
+        // Preview mode: the panel goes away and you drag the clock itself where you want it.
+        android.widget.FrameLayout stage = new android.widget.FrameLayout(this);
+        stage.addView(clock, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setGravity(Gravity.CENTER_HORIZONTAL);
+        bar.setVisibility(View.GONE);
+        TextView hint = Ui.text(this, "Drag the clock to move it", 14, Ui.MUTED, false);
+        TextView ok = Ui.text(this, "Done", 15, Ui.INK, true);
+        ok.setBackground(Ui.shape(this, Ui.ACCENT, 20, 0));
+        ok.setPadding(Ui.dp(this, 28), Ui.dp(this, 12), Ui.dp(this, 28), Ui.dp(this, 12));
+        bar.addView(hint);
+        bar.addView(ok, Ui.lp(-2, -2, Ui.dp(this, 10)));
+        android.widget.FrameLayout.LayoutParams bl = new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        bl.bottomMargin = Ui.dp(this, 24);
+        stage.addView(bar, bl);
+
+        final float[] last = new float[2];
+        final boolean[] moving = {false};
+        clock.setOnTouchListener((v, e) -> {
+            if (!moving[0]) return false;
+            float vw = getResources().getDisplayMetrics().widthPixels, vh = getResources().getDisplayMetrics().heightPixels;
+            float fit = Math.min(clock.getWidth() / vw, clock.getHeight() / vh);
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    last[0] = e.getX();
+                    last[1] = e.getY();
+                    return true;
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    int x = Prefs.posX(this) + Math.round((e.getX() - last[0]) / (fit * vw) * 100f);
+                    int y = Prefs.posY(this) + Math.round((e.getY() - last[1]) / (fit * vh) * 100f);
+                    x = Math.max(-40, Math.min(40, x));
+                    y = Math.max(-15, Math.min(50, y));
+                    if (x != Prefs.posX(this) || y != Prefs.posY(this)) {
+                        Prefs.p(this).edit().putInt(Prefs.POS_X, x).putInt(Prefs.POS_Y, y).apply();
+                        clock.applyPrefs(this);
+                    }
+                    // keep the remainder so slow drags still add up
+                    if (Math.round((e.getX() - last[0]) / (fit * vw) * 100f) != 0) last[0] = e.getX();
+                    if (Math.round((e.getY() - last[1]) / (fit * vh) * 100f) != 0) last[1] = e.getY();
+                    return true;
+                }
+                default:
+                    return true;
+            }
+        });
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.BLACK);
-        root.addView(clock, new LinearLayout.LayoutParams(-1, 0, 1f));
+        root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(panel, new LinearLayout.LayoutParams(-1, -2));
         root.setOnApplyWindowInsetsListener((v, in) -> { // keep the wheel clear of the system bars
             v.setPadding(0, in.getSystemWindowInsetTop(), 0, in.getSystemWindowInsetBottom());
             return in;
+        });
+        enterMove[0] = () -> {
+            moving[0] = true;
+            panel.setVisibility(View.GONE);
+            bar.setVisibility(View.VISIBLE);
+        };
+        ok.setOnClickListener(v -> {
+            moving[0] = false;
+            bar.setVisibility(View.GONE);
+            panel.setVisibility(View.VISIBLE);
+            colorScroll.removeAllViews(); // so the sliders show the new position
+            colorScroll.addView(new ColorPanel(this, () -> clock.applyPrefs(this), () -> enterMove[0].run()));
         });
         setContentView(root);
     }
