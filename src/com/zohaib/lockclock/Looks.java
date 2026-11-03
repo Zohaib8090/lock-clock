@@ -31,7 +31,7 @@ final class Looks {
         "Wide thin", "Mono stack", "Tall fade", "Pixel", "Twin clocks", "Serif", "Sun dot", "Info list",
         "Bold numerals", "Dial ring", "Thin stack", "Spiral", "Techno", "Vertical line", "Quote",
         "Arc date", "Letters", "Watch", "Two tone", "Eyes", "Cut analog", "Heart", "Scallop", "Sideways",
-        "Bold stack", "Boxed", "Check hands"};
+        "Bold stack", "Boxed", "Check hands", "Panel"};
 
     static boolean animated(int i) {
         return i == 15 || i == 18 || i == 20 || i == 28 || i == 30;
@@ -74,7 +74,8 @@ final class Looks {
             case 32: sideways(c, s); break;
             case 33: boldStack(c, s); break;
             case 34: boxed(c, s); break;
-            default: checkHands(c, s); break;
+            case 35: checkHands(c, s); break;
+            default: panel(c, s); break;
         }
     }
 
@@ -818,6 +819,27 @@ final class Looks {
         c.drawLine(cx - bw * 0.3f, cy, cx + bw * 0.3f, cy, P);
         text(c, s.hh, cx, cy - 22 * s.dp, "sans-serif-light", Typeface.NORMAL, 56 * s.dp, WHITE);
         text(c, s.mm, cx, cy + 58 * s.dp, "sans-serif-light", Typeface.NORMAL, 56 * s.dp, WHITE);
+    }
+
+    /** A dark rounded panel with the date on top and a huge bold time filling it. */
+    private static void panel(Canvas c, T s) {
+        float pw = s.w * 0.90f, ph = pw * 0.52f, x = (s.w - pw) / 2f, y = s.h * 0.08f;
+        reset();
+        P.setShader(new LinearGradient(0, y, 0, y + ph, 0xFF26282C, 0xFF141518, Shader.TileMode.CLAMP));
+        R.set(x, y, x + pw, y + ph);
+        c.drawRoundRect(R, 30 * s.dp, 30 * s.dp, P);
+        reset();
+        P.setStyle(Paint.Style.STROKE);
+        P.setStrokeWidth(1.2f * s.dp);
+        P.setColor(a(WHITE, 0.12f));
+        c.drawRoundRect(R, 30 * s.dp, 30 * s.dp, P);
+        small(c, s, sub(s, fmt("EEE d MMM")), s.w / 2f, y + 44 * s.dp, 0.9f);
+        String t = s.hh + ":" + s.mm;
+        float size = fit(t, "sans-serif-medium", Typeface.BOLD, pw * 0.90f, 400 * s.dp);
+        font("sans-serif-medium", Typeface.BOLD, size, WHITE);
+        android.graphics.Rect r = new android.graphics.Rect();
+        P.getTextBounds(t, 0, t.length(), r);
+        c.drawText(t, s.w / 2f - width(t) / 2f, y + ph - (ph - 52 * s.dp - r.height()) / 2f - 4 * s.dp, P);
     }
 
     /** Just two rounded hands that make a tick mark. */
