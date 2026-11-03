@@ -1,0 +1,11 @@
+Lock Clock gives any Android phone an always-on-display style clock. When you lock the phone, a dark AMOLED clock fades in over the lock wallpaper.
+
+<b>88 clock styles</b> on a looping wheel with a live preview: digital, analog, animated, world clocks and more.
+
+<b>Make it yours</b>: colours for the clock, text and accent, hand colours, size, and drag the clock anywhere on screen. World-clock styles show up to three cities.
+
+<b>Everything you need under the clock</b>: any widget, a music card with a scrub bar and album-art colours, and a charging display with percentage, time to full and charger speed. Brightness, Extra Dim, pocket mode, schedules and only-while-charging modes are included.
+
+<b>Private</b>: no ads, no analytics, no accounts. The only network request is an optional, anonymous check for new releases, which you can turn off.
+
+Free software under the GPL-3.0.

@@ -43,6 +43,11 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         build(); // rebuilt on every resume so permission status and widget count are current
+        if (UpdateChecker.due(this)) {
+            UpdateChecker.check(this, r -> {
+                if (!r.failed && r.newer && !isFinishing()) build(); // show the banner
+            });
+        }
     }
 
     private void build() {
@@ -58,6 +63,7 @@ public class MainActivity extends Activity {
         box.addView(Ui.display(this, "Lock Clock", 34));
         box.addView(Ui.text(this, "An animated clock for when you lock your phone", 14, Ui.MUTED, false));
 
+        if (UpdateChecker.pending(this)) updateBanner();
         enableCard();
         permissionsCard();
         layoutCard();
@@ -70,6 +76,68 @@ public class MainActivity extends Activity {
         Button preview = Ui.pill(this, "Preview now", false);
         preview.setOnClickListener(v -> startActivity(new Intent(this, ClockActivity.class)));
         box.addView(preview, Ui.lp(-1, -2, Ui.dp(this, 20)));
+        aboutCard();
+    }
+
+    private void open(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "No browser found", android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** A new release exists: say so, with a button to the download page. */
+    private void updateBanner() {
+        String tag = Prefs.updateTag(this);
+        LinearLayout card = Ui.card(this);
+        card.setPadding(Ui.dp(this, 20), Ui.dp(this, 16), Ui.dp(this, 20), Ui.dp(this, 16));
+        card.addView(Ui.text(this, "Update available: " + tag, 17, Ui.TEXT, true));
+        card.addView(Ui.text(this, "You have " + UpdateChecker.installed(this) + ". Download the new APK and install it over this one; your settings are kept.", 13, Ui.MUTED, false),
+                Ui.lp(-2, -2, Ui.dp(this, 4)));
+        LinearLayout row = Ui.row(this);
+        Button get = Ui.pill(this, "Download", true);
+        get.setOnClickListener(v -> open(UpdateChecker.REPO_URL + "/releases/latest"));
+        Button later = Ui.pill(this, "Later", false);
+        later.setOnClickListener(v -> {
+            Prefs.p(this).edit().putString(Prefs.UPDATE_SKIP, tag).apply();
+            build();
+        });
+        row.addView(get);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.leftMargin = Ui.dp(this, 8);
+        row.addView(later, lp);
+        card.addView(row, Ui.lp(-2, -2, Ui.dp(this, 12)));
+        box.addView(card, Ui.lp(-1, -2, Ui.dp(this, 20)));
+    }
+
+    private void aboutCard() {
+        box.addView(Ui.label(this, "ABOUT"), Ui.lp(-1, -2, Ui.dp(this, 26)));
+        LinearLayout card = Ui.card(this);
+        card.setPadding(Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 16));
+        card.addView(Ui.text(this, "Lock Clock " + UpdateChecker.installed(this), 16, Ui.TEXT, true));
+        card.addView(Ui.text(this, "Free software under the GPL-3.0. No ads, no tracking.", 13, Ui.MUTED, false), Ui.lp(-2, -2, Ui.dp(this, 2)));
+        Switch auto = Ui.switchRow(this, card, "Check for updates automatically", Prefs.updateAuto(this));
+        auto.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.UPDATE_AUTO, on).apply());
+        LinearLayout row = Ui.row(this);
+        Button check = Ui.pill(this, "Check now", false);
+        check.setOnClickListener(v -> {
+            check.setText("Checking\u2026");
+            UpdateChecker.check(this, r -> {
+                check.setText("Check now");
+                if (r.failed) android.widget.Toast.makeText(this, "Couldn't reach GitHub", android.widget.Toast.LENGTH_SHORT).show();
+                else if (r.newer) { Prefs.p(this).edit().remove(Prefs.UPDATE_SKIP).apply(); build(); }
+                else android.widget.Toast.makeText(this, "You're up to date", android.widget.Toast.LENGTH_SHORT).show();
+            });
+        });
+        Button src = Ui.pill(this, "Source code", false);
+        src.setOnClickListener(v -> open(UpdateChecker.REPO_URL));
+        row.addView(check);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.leftMargin = Ui.dp(this, 8);
+        row.addView(src, lp);
+        card.addView(row, Ui.lp(-2, -2, Ui.dp(this, 10)));
+        box.addView(card, Ui.lp(-1, -2, Ui.dp(this, 10)));
     }
 
     private void enableCard() {

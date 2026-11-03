@@ -28,6 +28,10 @@ final class Prefs {
     static final String HAND_M = "handM";
     static final String HAND_S = "handS";
     static final String ZONES = "worldZones";
+    static final String UPDATE_AUTO = "updateAuto";
+    static final String UPDATE_CHECKED = "updateChecked";
+    static final String UPDATE_TAG = "updateTag";
+    static final String UPDATE_SKIP = "updateSkip";
     static final String SIZE = "clockSize";
     static final String POS_X = "clockX";
     static final String POS_Y = "clockY";
@@ -89,6 +93,14 @@ final class Prefs {
         String[] z = zones(c);
         z[slot] = id;
         p(c).edit().putString(ZONES, z[0] + "," + z[1] + "," + z[2]).apply();
+    }
+    /** Update checks: whether they run on their own, when one last ran, the newest tag seen, the tag you dismissed. */
+    static boolean updateAuto(Context c) { return p(c).getBoolean(UPDATE_AUTO, true); }
+    static long updateChecked(Context c) { return p(c).getLong(UPDATE_CHECKED, 0); }
+    static String updateTag(Context c) { return p(c).getString(UPDATE_TAG, ""); }
+    static String updateSkipped(Context c) { return p(c).getString(UPDATE_SKIP, ""); }
+    static void setUpdate(Context c, String tag) {
+        p(c).edit().putString(UPDATE_TAG, tag).putLong(UPDATE_CHECKED, System.currentTimeMillis()).apply();
     }
     /** Clock size in percent of the style's normal size. */
     static int size(Context c) { return p(c).getInt(SIZE, 100); }

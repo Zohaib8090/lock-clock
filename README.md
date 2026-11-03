@@ -1,36 +1,119 @@
 # Lock Clock
 
-An always-on-display style clock for Android phones that have no AOD. When you lock the phone, a dark
-AMOLED clock fades in over the lock wallpaper. Built and tested on a Samsung Galaxy A26 (Android 17, One UI).
+**An always-on-display style clock for Android phones that don't have one.**
+When you lock the phone, a dark AMOLED clock fades in over the lock wallpaper, with widgets, a music
+player and a charging display underneath.
+
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
+![Android 11+](https://img.shields.io/badge/Android-11%2B-3DDC84.svg)
+![No ads, no tracking](https://img.shields.io/badge/ads%20%26%20tracking-none-lightgrey.svg)
+
+Built and tested on a Samsung Galaxy A26 (Android 17, One UI). It should work on other Android 11+
+phones, but that is untested; see [Known limitations](#known-limitations).
+
+## Download
+
+Get the latest APK from the **[Releases page](https://github.com/Zohaib8090/lock-clock/releases/latest)**
+and install it. You can also track the releases with an updater such as
+[Obtainium](https://github.com/ImranR98/Obtainium) by adding this repository's URL.
+
+The app also tells you by itself when a newer release is out (see [Updates](#updates)).
 
 ## Features
-- 7 clock styles, 12/24 h, adjustable brightness and Extra Dim, stay-awake time up to "Always"
-- Any installed widget, freely resizable (any aspect ratio)
-- Music card: custom player buttons, scrub bar, wavy progress, album-art colours, mini pill that expands
-- Charging capsule (swipe up from the player) showing percentage, time to full and charger speed
-- Effects for charging, calls and notifications; pocket mode (proximity) and hold-to-brighten
-- Schedule / only-while-charging modes
 
-## Build
-No Gradle. You need the Android SDK (build-tools 35.0.0, platform android-35) and a JDK 17+.
+**88 clock styles**, scrolled through on a looping wheel with a live preview:
+
+| Group | Styles |
+| --- | --- |
+| Classics | Lock screen, Glow, Stacked, Flip, Analog, Outline, Pulse, Words, Ring, Dots, Big hour, Orbit |
+| Still designs | Segment, Dot matrix, Roman, Bento, Blueprint, Typewriter, Subway, Pill, Slash, Grid, Arc, Fade, Knot, Brutal |
+| Animated | Breath, Scan, Drift, Morph, Rain, Pendulum, Tide, Constellation, Fluid, Eclipse, Glitch, Ripple, Spin, Neon sign, Compass, Binary, Smoke, Prism, Heartbeat |
+| More looks | Tiles, Tall outline, Sticker, Ransom, Bubble, Condensed, Card, Stadium, Lens, Wide thin, Mono stack, Tall fade, Pixel, Twin clocks, Serif, Sun dot, Info list, Bold numerals, Dial ring, Thin stack, Spiral, Techno, Vertical line, Quote, Arc date, Letters, Watch, Two tone, Eyes, Cut analog, Heart, Scallop, Sideways, Bold stack, Boxed, Check hands, Panel, Bracket, Chalk, Didone, Stencil, World clock, City tiles |
+
+**Customize** (per style, only the options that style can use):
+- Colours for the clock, the accent (seconds, pills, highlights) and the date text
+- Hour, minute and seconds **hand colours** for clocks with hands
+- **Size**, and **position**: sliders, or drag the clock directly on screen
+- **World clocks**: up to three cities, shown by Twin clocks, World clock and City tiles
+- 12 / 24-hour time and an optional seconds display
+
+**Around the clock**
+- Any installed widget, freely resizable
+- Music card with custom controls, scrub bar, wavy progress and album-art colours, plus a mini pill
+- Charging capsule with percentage, time to full and charger speed
+- Effects for charging, calls and notifications; pocket mode (proximity) and hold-to-brighten
+- Brightness, optional Extra Dim, stay-awake time, schedule and only-while-charging modes
+
+## Setup
+
+1. Install the APK and open **Lock Clock**.
+2. Allow **Draw over other apps**. This is how the clock appears when the screen turns off.
+3. Pick a style with **Lock style**, then **Customize** to taste.
+4. Turn the clock **on**.
+
+Optional, for extra features, run these once with the phone connected over `adb`:
+
+```bash
+# Music card: lets the app see the current player
+adb shell cmd notification allow_listener com.zohaib.lockclock/com.zohaib.lockclock.MediaNotificationListener
+
+# Extra Dim while the clock shows
+adb shell pm grant com.zohaib.lockclock android.permission.WRITE_SECURE_SETTINGS
+```
+
+### Permissions
+
+| Permission | Why |
+| --- | --- |
+| Draw over other apps | Show the clock when the screen turns off |
+| Foreground service, boot completed, ignore battery optimisations | Keep the clock available after a restart |
+| Notifications | The service notification, and notification effects |
+| Phone state | Call effect |
+| Write secure settings (optional, via `adb`) | Extra Dim |
+| Internet | The update check, nothing else |
+
+## Updates
+
+Lock Clock checks the GitHub releases of this repository at most every 12 hours. If a newer version
+exists, a card at the top of the app offers a **Download** button that opens the release page. You
+install the new APK over the old one and your settings are kept. **Check now** and a switch to turn
+the automatic check off are under **About** at the bottom of the app.
+
+## Privacy
+
+No ads, no analytics, no accounts, and nothing leaves your phone, with one exception: the update check
+makes a single anonymous request to `api.github.com` and sends no information about you or your
+device. Turn it off in the app if you prefer. Everything else, including widgets and music info,
+stays on the device.
+
+## Build from source
+
+No Gradle. You need the Android SDK (build-tools 35.0.0, platform `android-35`) and JDK 17 or newer.
 
 ```bash
 ANDROID_SDK=/path/to/android-sdk ./build.sh
 adb install -r app.apk
 ```
 
-`build.sh` creates a debug keystore on first run. Do not commit it.
+The version comes from the [`VERSION`](VERSION) file. `build.sh` signs with `debug.keystore` and
+creates one on first run; point `KEYSTORE=` at your own to use another. **Never commit a keystore**
+(they are git-ignored). Releases are signed with the maintainer's key, so an APK you build yourself
+can't be installed over a release APK: uninstall first.
 
-## Permissions
-- Draw over other apps (start the clock when the screen turns off)
-- Notification access (music card): `adb shell cmd notification allow_listener com.zohaib.lockclock/com.zohaib.lockclock.MediaNotificationListener`
-- Extra Dim (optional): `adb shell pm grant com.zohaib.lockclock android.permission.WRITE_SECURE_SETTINGS`
+## Known limitations
 
-## Caveats
-- Only tested on one phone. Charger wording ("Super fast charging") is calibrated on a single 25 W charger.
-- Lists all widgets through a hidden `AppWidgetManager` API via reflection, which may break on future Android versions.
-- Not yet built: the camera-notch charging animation.
-- Not affiliated with Samsung or Spotify. "One UI" is mentioned only to describe the look.
+- Tested on one phone. Charger wording ("Super fast charging") is calibrated on a single 25 W charger.
+- Widgets are listed through a hidden `AppWidgetManager` API via reflection, which may break on future Android versions.
+- Some designs rely on the system font, so spacing can vary between phones.
+- Not built yet: the camera-notch charging animation.
+
+## Contributing
+
+Bug reports, ideas and new clock styles are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md); security
+issues go through [SECURITY.md](SECURITY.md). Version history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+
+Copyright (C) 2026 Zohaib Baig. Released under the **GNU General Public License v3.0 or later**; see
+[LICENSE](LICENSE). Not affiliated with Samsung, Spotify or any other company; product names appear
+only to describe compatibility or the look being matched.

@@ -1,0 +1,1 @@
+An always-on-display style clock with widgets and a music player for phones without AOD
