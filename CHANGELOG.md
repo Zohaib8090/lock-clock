@@ -2,6 +2,12 @@
 
 All notable changes to this project. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-11-04
+
+### Fixed
+- World clock: the left ring now shows the real battery level (green while charging, red when low)
+  and the right ring shows storage use, instead of day and year progress
+
 ## [1.0.0] - 2026-11-04
 
 First public release.
