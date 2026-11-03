@@ -153,22 +153,22 @@ public class MainActivity extends Activity {
 
     private void styleSection() {
         box.addView(Ui.label(this, "CLOCK STYLE"), Ui.lp(-1, -2, Ui.dp(this, 22)));
-        FlowLayout flow = new FlowLayout(this, Ui.dp(this, 8), false);
-        int sel = Prefs.style(this);
-        for (int i = 0; i < ClockView.STYLES.length; i++) {
-            final int idx = i;
-            TextView chip = Ui.chip(this, ClockView.STYLES[i], i == sel);
-            chip.setOnClickListener(v -> {
-                Prefs.p(this).edit().putInt(Prefs.STYLE, idx).apply();
-                build();
-            });
-            chip.setOnLongClickListener(v -> { // hold a style to see it full screen
-                startActivity(new android.content.Intent(this, PreviewActivity.class).putExtra(PreviewActivity.EXTRA_STYLE, idx));
-                return true;
-            });
-            flow.addView(chip);
-        }
-        box.addView(flow, Ui.lp(-1, -2, Ui.dp(this, 10)));
+        LinearLayout card = Ui.card(this);
+        card.setPadding(Ui.dp(this, 20), Ui.dp(this, 16), Ui.dp(this, 20), Ui.dp(this, 16));
+        LinearLayout row = Ui.row(this);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        names.addView(Ui.text(this, ClockView.STYLES[Prefs.style(this)], 18, Ui.TEXT, true));
+        names.addView(Ui.text(this, ClockView.STYLES.length + " styles", 13, Ui.MUTED, false));
+        row.addView(names, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView btn = Ui.text(this, "Lock style", 15, Ui.INK, true);
+        btn.setBackground(Ui.shape(this, Ui.ACCENT, 20, 0));
+        btn.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), Ui.dp(this, 10));
+        row.addView(btn);
+        card.addView(row);
+        card.setOnClickListener(v -> startActivity(new android.content.Intent(this, StyleActivity.class)));
+        box.addView(card, Ui.lp(-1, -2, Ui.dp(this, 10)));
     }
 
     private void tuningCard() {

@@ -52,6 +52,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".StyleActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".WidgetPickerActivity"
             android:exported="false" />
 
