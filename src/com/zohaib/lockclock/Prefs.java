@@ -25,6 +25,8 @@ final class Prefs {
     static final String COLOR_ACCENT = "colorAccent";
     static final String COLOR_TEXT = "colorText";
     static final String SIZE = "clockSize";
+    static final String POS_X = "clockX";
+    static final String POS_Y = "clockY";
     static final String MUSIC = "music";
     static final String POCKET = "pocket";
     static final String HOLD = "hold";
@@ -71,6 +73,9 @@ final class Prefs {
     static int colorText(Context c) { return p(c).getInt(COLOR_TEXT, 0); }
     /** Clock size in percent of the style's normal size. */
     static int size(Context c) { return p(c).getInt(SIZE, 100); }
+    /** Clock position offset in percent of the screen width / height (0 = where the style puts it). */
+    static int posX(Context c) { return p(c).getInt(POS_X, 0); }
+    static int posY(Context c) { return p(c).getInt(POS_Y, 0); }
     static boolean seconds(Context c) { return p(c).getBoolean(SECONDS, false); }
     static boolean h24(Context c) { return p(c).getBoolean(H24, true); }
     static boolean music(Context c) { return p(c).getBoolean(MUSIC, true); }

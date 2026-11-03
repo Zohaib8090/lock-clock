@@ -55,7 +55,7 @@ public class ClockView extends View {
     private static final long FLIP_MS = 520;
 
     private int main = Color.WHITE, accent, text;
-    private int sizePct = 100;
+    private int sizePct = 100, posX, posY;
     private float virtW, virtH;
 
     private int mainA(int a) { return Color.argb(a, Color.red(main), Color.green(main), Color.blue(main)); }
@@ -74,6 +74,8 @@ public class ClockView extends View {
         accent = Prefs.colorAccent(c);
         text = Prefs.colorText(c);
         sizePct = Prefs.size(c);
+        posX = Prefs.posX(c);
+        posY = Prefs.posY(c);
         MoreStyles.colors(Prefs.colorMain(c), accent, text);
         invalidate();
     }
@@ -174,6 +176,7 @@ public class ClockView extends View {
         c.scale(fit, fit);
         c.clipRect(0, 0, w, fullH);
         c.translate(shiftX, shiftY);
+        c.translate(posX / 100f * w, posY / 100f * fullH); // the position setting
         c.scale(sizePct / 100f, sizePct / 100f, w / 2f, 0); // the size setting, from the top centre
         switch (style) {
             case 0: drawLockScreen(c, w, h, ts + sec); break;

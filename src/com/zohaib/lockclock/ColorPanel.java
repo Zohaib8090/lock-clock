@@ -86,22 +86,42 @@ public class ColorPanel extends LinearLayout {
     }
 
     private void sizeRow() {
+        slider("Size", Prefs.SIZE, 60, 120, 100);
+        slider("Move left / right", Prefs.POS_X, -40, 40, 0);
+        slider("Move up / down", Prefs.POS_Y, -15, 50, 0);
+        TextView reset = Ui.text(getContext(), "Reset position and size", 14, Ui.ACCENT, false);
+        reset.setPadding(0, Ui.dp(getContext(), 14), 0, Ui.dp(getContext(), 6));
+        reset.setOnClickListener(v -> {
+            Prefs.p(getContext()).edit().putInt(Prefs.SIZE, 100).putInt(Prefs.POS_X, 0).putInt(Prefs.POS_Y, 0).apply();
+            changed.run();
+            for (SeekBar b : sliders) b.setProgress(b.getTag() instanceof Integer ? (Integer) b.getTag() : 0);
+        });
+        addView(reset);
+    }
+
+    private final java.util.List<SeekBar> sliders = new java.util.ArrayList<>();
+
+    /** A labelled slider that saves straight to the preference and redraws the preview. */
+    private void slider(String title, String key, int min, int max, int def) {
         Context c = getContext();
         LinearLayout head = Ui.row(c);
-        head.addView(Ui.text(c, "Size", 14, Ui.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView val = Ui.text(c, Prefs.size(c) + "%", 14, Ui.ACCENT, false);
+        head.addView(Ui.text(c, title, 14, Ui.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        int cur = Prefs.p(c).getInt(key, def);
+        TextView val = Ui.text(c, cur + "%", 14, Ui.ACCENT, false);
         head.addView(val);
         addView(head, Ui.lp(-1, -2, Ui.dp(c, 14)));
         SeekBar s = new SeekBar(c);
-        s.setMax(60); // 60% .. 120%
-        s.setProgress(Prefs.size(c) - 60);
+        s.setMax(max - min);
+        s.setProgress(cur - min);
+        s.setTag(def - min);
+        sliders.add(s);
         Ui.tint(s);
         s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar sb, int p, boolean user) {
-                val.setText((p + 60) + "%");
+                val.setText((p + min) + "%");
                 if (!user) return;
-                Prefs.p(c).edit().putInt(Prefs.SIZE, p + 60).apply();
+                Prefs.p(c).edit().putInt(key, p + min).apply();
                 changed.run();
             }
             @Override public void onStartTrackingTouch(SeekBar sb) {}
