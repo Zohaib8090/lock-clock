@@ -40,6 +40,9 @@ public class ColorPanel extends LinearLayout {
         swatchRow("Clock", Prefs.COLOR_MAIN);
         swatchRow("Seconds & accent", Prefs.COLOR_ACCENT);
         swatchRow("Date & text", Prefs.COLOR_TEXT);
+        swatchRow("Hour hand", Prefs.HAND_H);
+        swatchRow("Minute hand", Prefs.HAND_M);
+        swatchRow("Seconds hand", Prefs.HAND_S);
         sizeRow();
     }
 

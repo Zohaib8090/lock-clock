@@ -87,11 +87,19 @@ final class MoreStyles {
     static final Path PATH = new Path();
 
     // The palette. Settings can replace the clock colour, the accents and the date/label colour.
-    static int WHITE = Color.WHITE, TEXTC = Color.WHITE, ACC = 0;
+    static int WHITE = Color.WHITE, TEXTC = Color.WHITE, ACC = 0, HH = 0, HM = 0, HS = 0;
+
+    /** Hand colours from settings, or the style's own when none is chosen. */
+    static int hourCol(int def) { return HH != 0 ? HH : def; }
+    static int minCol(int def) { return HM != 0 ? HM : def; }
+    static int secCol(int def) { return HS != 0 ? HS : def; }
     static int TEAL = 0xFF5EEAD4, CYAN = 0xFF7DE2FF, AMBER = 0xFFFFC857, MINT = 0xFFA6FFCB;
 
     /** 0 keeps a colour as the style draws it. */
-    static void colors(int main, int accent, int text) {
+    static void colors(int main, int accent, int text, int hourHand, int minHand, int secHand) {
+        HH = hourHand;
+        HM = minHand;
+        HS = secHand;
         ACC = accent;
         WHITE = main != 0 ? main : Color.WHITE;
         TEXTC = text != 0 ? text : WHITE;
@@ -289,10 +297,10 @@ final class MoreStyles {
         reset();
         P.setStrokeCap(Paint.Cap.ROUND);
         P.setStyle(Paint.Style.STROKE);
-        P.setColor(WHITE);
+        P.setColor(hourCol(WHITE));
         P.setStrokeWidth(4.5f * s.dp);
         line(c, cx, cy, hour * 30f, r * 0.50f);
-        P.setColor(AMBER);
+        P.setColor(minCol(AMBER));
         P.setStrokeWidth(2.5f * s.dp);
         line(c, cx, cy, min * 6f, r * 0.76f);
         P.setStyle(Paint.Style.FILL);
@@ -962,7 +970,7 @@ final class MoreStyles {
         P.setStyle(Paint.Style.STROKE);
         P.setStrokeCap(Paint.Cap.ROUND);
         P.setStrokeWidth(1.8f * s.dp);
-        P.setColor(TEAL);
+        P.setColor(secCol(TEAL));
         line(c, cx, cy, s.secF * 6f, r * 0.82f);
         double a = Math.toRadians(s.secF * 6f);
         P.setStyle(Paint.Style.FILL);

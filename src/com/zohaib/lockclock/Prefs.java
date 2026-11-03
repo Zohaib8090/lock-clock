@@ -24,6 +24,9 @@ final class Prefs {
     static final String COLOR_MAIN = "colorMain";
     static final String COLOR_ACCENT = "colorAccent";
     static final String COLOR_TEXT = "colorText";
+    static final String HAND_H = "handH";
+    static final String HAND_M = "handM";
+    static final String HAND_S = "handS";
     static final String SIZE = "clockSize";
     static final String POS_X = "clockX";
     static final String POS_Y = "clockY";
@@ -71,6 +74,9 @@ final class Prefs {
     static int colorMain(Context c) { return p(c).getInt(COLOR_MAIN, 0); }
     static int colorAccent(Context c) { return p(c).getInt(COLOR_ACCENT, 0); }
     static int colorText(Context c) { return p(c).getInt(COLOR_TEXT, 0); }
+    static int handH(Context c) { return p(c).getInt(HAND_H, 0); }
+    static int handM(Context c) { return p(c).getInt(HAND_M, 0); }
+    static int handS(Context c) { return p(c).getInt(HAND_S, 0); }
     /** Clock size in percent of the style's normal size. */
     static int size(Context c) { return p(c).getInt(SIZE, 100); }
     /** Clock position offset in percent of the screen width / height (0 = where the style puts it). */

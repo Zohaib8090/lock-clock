@@ -106,14 +106,14 @@ final class Looks {
         reset();
         P.setStyle(Paint.Style.STROKE);
         P.setStrokeCap(Paint.Cap.ROUND);
-        P.setColor(hc);
+        P.setColor(hourCol(hc));
         P.setStrokeWidth(hw);
         line(c, cx, cy, hour * 30f, r * 0.5f);
-        P.setColor(mc);
+        P.setColor(minCol(mc));
         P.setStrokeWidth(mw);
         line(c, cx, cy, min * 6f, r * 0.8f);
         if (sec) {
-            P.setColor(sc);
+            P.setColor(secCol(sc));
             P.setStrokeWidth(Math.max(1.5f * s.dp, mw * 0.3f));
             line(c, cx, cy, s.secF * 6f, r * 0.9f);
         }
@@ -363,12 +363,13 @@ final class Looks {
         float min = s.minute + s.second / 60f, hour = (s.hour24 % 12) + min / 60f;
         P.setStrokeCap(Paint.Cap.ROUND);
         P.setStrokeWidth(3.5f * s.dp);
-        P.setColor(WHITE);
+        P.setColor(hourCol(WHITE));
         c.drawLine(cx, cy, cx + (float) Math.sin(Math.toRadians(hour * 30)) * a * 0.45f, cy - (float) Math.cos(Math.toRadians(hour * 30)) * b * 0.8f, P);
+        P.setColor(minCol(WHITE));
         c.drawLine(cx, cy, cx + (float) Math.sin(Math.toRadians(min * 6)) * a * 0.72f, cy - (float) Math.cos(Math.toRadians(min * 6)) * b * 0.9f, P);
         if (s.showSec) {
             P.setStrokeWidth(1.5f * s.dp);
-            P.setColor(acc(0xFFFF5A5A));
+            P.setColor(secCol(acc(0xFFFF5A5A)));
             c.drawLine(cx, cy, cx + (float) Math.sin(Math.toRadians(s.secF * 6)) * a * 0.9f, cy - (float) Math.cos(Math.toRadians(s.secF * 6)) * b * 0.95f, P);
         }
         small(c, s, fmt("EEEE / MMM dd").toUpperCase(Locale.getDefault()), cx, cy - b * 1.25f - 18 * s.dp, 0.7f);
@@ -428,9 +429,10 @@ final class Looks {
         float min = minute, hour = (hour24 % 12) + min / 60f;
         P.setStrokeCap(Paint.Cap.ROUND);
         P.setStrokeWidth(3.5f * s.dp);
-        P.setColor(WHITE);
+        P.setColor(hourCol(WHITE));
         line(c, cx, cy, hour * 30f, r * 0.38f);
         P.setStrokeWidth(2.5f * s.dp);
+        P.setColor(minCol(WHITE));
         line(c, cx, cy, min * 6f, r * 0.58f);
     }
 
@@ -726,12 +728,13 @@ final class Looks {
         reset();
         P.setStyle(Paint.Style.STROKE);
         P.setStrokeCap(Paint.Cap.ROUND);
-        P.setColor(WHITE);
+        P.setColor(hourCol(WHITE));
         P.setStrokeWidth(9 * s.dp);
         line(c, cx, cy, hour * 30f, s.w * 0.22f);
         P.setStrokeWidth(8 * s.dp);
+        P.setColor(minCol(WHITE));
         line(c, cx, cy, min * 6f, s.w * 0.34f);
-        P.setColor(acc(0xFFB2284A));
+        P.setColor(secCol(acc(0xFFB2284A)));
         P.setStrokeWidth(2.5f * s.dp);
         if (s.showSec) line(c, cx, cy, s.secF * 6f, s.w * 0.38f);
         reset();
@@ -825,18 +828,18 @@ final class Looks {
             reset();
             P.setStyle(Paint.Style.STROKE);
             P.setStrokeCap(Paint.Cap.ROUND);
-            P.setColor(pass == 0 ? WHITE : Color.BLACK);
             float grow = pass == 0 ? 0 : -5 * s.dp;
             P.setStrokeWidth(18 * s.dp + grow);
+            P.setColor(pass == 0 ? hourCol(WHITE) : Color.BLACK);
             line(c, cx, cy, hour * 30f, r * 0.42f);
-            P.setStrokeWidth(18 * s.dp + grow);
+            P.setColor(pass == 0 ? minCol(WHITE) : Color.BLACK);
             line(c, cx, cy, min * 6f, r * 0.72f);
         }
         if (s.showSec) {
             reset();
             P.setStyle(Paint.Style.STROKE);
             P.setStrokeCap(Paint.Cap.ROUND);
-            P.setColor(acc(0xFFFF6B6B));
+            P.setColor(secCol(acc(0xFFFF6B6B)));
             P.setStrokeWidth(2 * s.dp);
             line(c, cx, cy, s.secF * 6f, r * 0.85f);
         }

@@ -54,7 +54,7 @@ public class ClockView extends View {
 
     private static final long FLIP_MS = 520;
 
-    private int main = Color.WHITE, accent, text;
+    private int main = Color.WHITE, accent, text, handH, handM, handS;
     private int sizePct = 100, posX, posY;
     private float virtW, virtH;
 
@@ -76,7 +76,10 @@ public class ClockView extends View {
         sizePct = Prefs.size(c);
         posX = Prefs.posX(c);
         posY = Prefs.posY(c);
-        MoreStyles.colors(Prefs.colorMain(c), accent, text);
+        handH = Prefs.handH(c);
+        handM = Prefs.handM(c);
+        handS = Prefs.handS(c);
+        MoreStyles.colors(Prefs.colorMain(c), accent, text, handH, handM, handS);
         invalidate();
     }
 
@@ -325,12 +328,14 @@ public class ClockView extends View {
         p.setStrokeCap(Paint.Cap.ROUND);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(6 * dp);
+        p.setColor(handH != 0 ? handH : main);
         hand(c, cx, cy, hour * 30f, r * 0.50f);
         p.setStrokeWidth(3.5f * dp);
+        p.setColor(handM != 0 ? handM : main);
         hand(c, cx, cy, min * 6f, r * 0.80f);
         if (showSeconds) {
             p.setStrokeWidth(1.6f * dp);
-            p.setColor(acc(Color.rgb(120, 220, 205)));
+            p.setColor(handS != 0 ? handS : acc(Color.rgb(120, 220, 205)));
             hand(c, cx, cy, (cal.get(Calendar.SECOND) + cal.get(Calendar.MILLISECOND) / 1000f) * 6f, r * 0.92f);
             p.setColor(main);
         }
