@@ -52,6 +52,20 @@ public class ClockView extends View {
         }
     }
 
+    /** Styles that draw hour, minute and seconds hands, so the hand colours apply. */
+    static boolean hasHands(int st) {
+        int n = MoreStyles.BASE + MoreStyles.NAMES.length; // first of the third set
+        return st == 4 || st == MoreStyles.BASE + 2 || st == MoreStyles.BASE + 28
+                || st == n + 7 || st == n + 8 || st == n + 13 || st == n + 17 || st == n + 26
+                || st == n + 29 || st == n + 31 || st == n + 35;
+    }
+
+    /** Styles that show other cities' times. */
+    static boolean hasCities(int st) {
+        int n = MoreStyles.BASE + MoreStyles.NAMES.length;
+        return st == n + 13 || st == n + 41 || st == n + 42;
+    }
+
     private static final long FLIP_MS = 520;
 
     private int main = Color.WHITE, accent, text, handH, handM, handS;

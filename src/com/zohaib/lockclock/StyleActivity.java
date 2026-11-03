@@ -44,13 +44,18 @@ public class StyleActivity extends Activity {
 
         android.widget.ScrollView colorScroll = new android.widget.ScrollView(this);
         final Runnable[] enterMove = new Runnable[1];
-        colorScroll.addView(new ColorPanel(this, () -> clock.applyPrefs(this), () -> enterMove[0].run()));
+        final int[] cur = {start};
+        colorScroll.addView(new ColorPanel(this, start, () -> clock.applyPrefs(this), () -> enterMove[0].run()));
         colorScroll.setVisibility(View.GONE);
         TextView paint = Ui.text(this, "Customize", 15, Ui.TEXT, true);
         paint.setBackground(Ui.shape(this, Ui.SURFACE, 20, Ui.LINE));
         paint.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 10));
         paint.setOnClickListener(v -> {
             boolean open = colorScroll.getVisibility() != View.VISIBLE;
+            if (open) { // rebuild so the tabs match the style the wheel is on now
+                colorScroll.removeAllViews();
+                colorScroll.addView(new ColorPanel(this, cur[0], () -> clock.applyPrefs(this), () -> enterMove[0].run()));
+            }
             colorScroll.setVisibility(open ? View.VISIBLE : View.GONE);
             paint.setText(open ? "Hide" : "Customize");
         });
@@ -58,6 +63,11 @@ public class StyleActivity extends Activity {
         StyleWheel wheel = new StyleWheel(this, ClockView.STYLES, start);
         wheel.setListener(i -> {
             clock.setStyle(i);
+            cur[0] = i;
+            if (colorScroll.getVisibility() == View.VISIBLE) { // the tabs depend on the style
+                colorScroll.removeAllViews();
+                colorScroll.addView(new ColorPanel(this, i, () -> clock.applyPrefs(this), () -> enterMove[0].run()));
+            }
             title.setText(ClockView.STYLES[i]);
             count.setText((i + 1) + " / " + ClockView.STYLES.length);
             Prefs.p(this).edit().putInt(Prefs.STYLE, i).apply();
@@ -155,7 +165,7 @@ public class StyleActivity extends Activity {
             bar.setVisibility(View.GONE);
             panel.setVisibility(View.VISIBLE);
             colorScroll.removeAllViews(); // so the sliders show the new position
-            colorScroll.addView(new ColorPanel(this, () -> clock.applyPrefs(this), () -> enterMove[0].run()));
+            colorScroll.addView(new ColorPanel(this, cur[0], () -> clock.applyPrefs(this), () -> enterMove[0].run()));
         });
         setContentView(root);
     }

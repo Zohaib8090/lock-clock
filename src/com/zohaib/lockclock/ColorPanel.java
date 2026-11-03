@@ -18,44 +18,101 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
-/** Colour swatches for the clock, the accent (seconds, pills, highlights) and the date text, plus a size slider. */
+/**
+ * The Customize panel. It is split into tabs so only one group shows at a time, and a tab only
+ * appears when the current style can use it: hand colours for clocks with hands, cities for the
+ * world-clock styles.
+ */
 public class ColorPanel extends LinearLayout {
+    private static final int TAB_COLOURS = 0, TAB_HANDS = 1, TAB_LAYOUT = 2, TAB_CITIES = 3;
+    private static final String[] TAB_NAMES = {"Colours", "Hands", "Size & move", "Cities"};
+    private static int lastTab = TAB_COLOURS;
+
     private static final int[] SWATCHES = {
         0xFFF5F5F5, 0xFFFF6B6B, 0xFFFFA94D, 0xFFFFD43B, 0xFFA9E34B, 0xFF51CF66, 0xFF63E6BE,
         0xFF3BC9DB, 0xFF4DABF7, 0xFF748FFC, 0xFFB197FC, 0xFFF783AC, 0xFFFFC9C9,
     };
 
-    private final Runnable changed;
+    private static final String[] ZONE_IDS = {"UTC", "America/Los_Angeles", "America/Denver", "America/Chicago", "America/New_York",
+        "America/Toronto", "America/Mexico_City", "America/Sao_Paulo", "America/Argentina/Buenos_Aires", "Atlantic/Reykjavik",
+        "Europe/London", "Europe/Dublin", "Europe/Paris", "Europe/Berlin", "Europe/Madrid", "Europe/Rome", "Europe/Istanbul",
+        "Europe/Moscow", "Africa/Cairo", "Africa/Lagos", "Africa/Nairobi", "Africa/Johannesburg", "Asia/Dubai", "Asia/Riyadh",
+        "Asia/Tehran", "Asia/Karachi", "Asia/Kolkata", "Asia/Dhaka", "Asia/Bangkok", "Asia/Jakarta", "Asia/Singapore",
+        "Asia/Hong_Kong", "Asia/Shanghai", "Asia/Manila", "Asia/Tokyo", "Asia/Seoul", "Australia/Perth", "Australia/Sydney",
+        "Pacific/Auckland", "Pacific/Honolulu"};
 
-    ColorPanel(Context c, Runnable changed, Runnable preview) {
+    private final Runnable changed, preview;
+    private final java.util.List<Integer> tabs = new java.util.ArrayList<>();
+    private final LinearLayout body;
+    private final LinearLayout tabRow;
+    private final java.util.List<SeekBar> sliders = new java.util.ArrayList<>();
+
+    ColorPanel(Context c, int style, Runnable changed, Runnable preview) {
         super(c);
         this.changed = changed;
+        this.preview = preview;
         setOrientation(VERTICAL);
-        TextView pv = Ui.text(c, "Preview \u2013 drag the clock to move it", 15, Ui.INK, true);
-        pv.setGravity(Gravity.CENTER);
-        pv.setBackground(Ui.shape(c, Ui.ACCENT, 20, 0));
-        pv.setPadding(Ui.dp(c, 16), Ui.dp(c, 12), Ui.dp(c, 16), Ui.dp(c, 12));
-        pv.setOnClickListener(v -> preview.run());
-        addView(pv, Ui.lp(-1, -2, Ui.dp(c, 4)));
-        swatchRow("Clock", Prefs.COLOR_MAIN);
-        swatchRow("Seconds & accent", Prefs.COLOR_ACCENT);
-        swatchRow("Date & text", Prefs.COLOR_TEXT);
-        swatchRow("Hour hand", Prefs.HAND_H);
-        swatchRow("Minute hand", Prefs.HAND_M);
-        swatchRow("Seconds hand", Prefs.HAND_S);
-        sizeRow();
-        zoneRows();
+        tabs.add(TAB_COLOURS);
+        if (ClockView.hasHands(style)) tabs.add(TAB_HANDS);
+        tabs.add(TAB_LAYOUT);
+        if (ClockView.hasCities(style)) tabs.add(TAB_CITIES);
+        if (!tabs.contains(lastTab)) lastTab = TAB_COLOURS;
+
+        tabRow = new LinearLayout(c);
+        HorizontalScrollView hs = new HorizontalScrollView(c);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(tabRow);
+        addView(hs, Ui.lp(-1, -2, 0));
+        body = new LinearLayout(c);
+        body.setOrientation(VERTICAL);
+        addView(body, Ui.lp(-1, -2, Ui.dp(c, 6)));
+        show(lastTab);
+    }
+
+    private void show(int tab) {
+        Context c = getContext();
+        lastTab = tab;
+        tabRow.removeAllViews();
+        for (int t : tabs) {
+            TextView chip = Ui.chip(c, TAB_NAMES[t], t == tab);
+            chip.setTextSize(13);
+            chip.setPadding(Ui.dp(c, 14), Ui.dp(c, 8), Ui.dp(c, 14), Ui.dp(c, 8));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = Ui.dp(c, 8);
+            chip.setOnClickListener(v -> show(t));
+            tabRow.addView(chip, lp);
+        }
+        body.removeAllViews();
+        sliders.clear();
+        switch (tab) {
+            case TAB_COLOURS:
+                swatchRow("Clock", Prefs.COLOR_MAIN);
+                swatchRow("Seconds & accent", Prefs.COLOR_ACCENT);
+                swatchRow("Date & text", Prefs.COLOR_TEXT);
+                break;
+            case TAB_HANDS:
+                swatchRow("Hour hand", Prefs.HAND_H);
+                swatchRow("Minute hand", Prefs.HAND_M);
+                swatchRow("Seconds hand", Prefs.HAND_S);
+                break;
+            case TAB_LAYOUT:
+                layoutTab();
+                break;
+            default:
+                citiesTab();
+                break;
+        }
     }
 
     private void swatchRow(String title, String key) {
         Context c = getContext();
-        addView(Ui.text(c, title, 14, Ui.MUTED, false), Ui.lp(-2, -2, Ui.dp(c, 12)));
+        body.addView(Ui.label(c, title.toUpperCase()), Ui.lp(-2, -2, Ui.dp(c, 14)));
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
         HorizontalScrollView hs = new HorizontalScrollView(c);
         hs.setHorizontalScrollBarEnabled(false);
         hs.addView(row);
-        addView(hs, Ui.lp(-1, -2, Ui.dp(c, 6)));
+        body.addView(hs, Ui.lp(-1, -2, Ui.dp(c, 8)));
         build(row, key);
     }
 
@@ -69,16 +126,16 @@ public class ColorPanel extends LinearLayout {
 
     private View swatch(int color, boolean sel, String key, LinearLayout row) {
         Context c = getContext();
-        int size = Ui.dp(c, 38);
+        int size = Ui.dp(c, 36);
         TextView v = new TextView(c);
         v.setGravity(Gravity.CENTER);
         GradientDrawable d = new GradientDrawable();
         d.setShape(GradientDrawable.OVAL);
         if (color == 0) { // "Auto": the style's own colour
             d.setColor(0xFF1B1D21);
-            v.setText("A");
+            v.setText("Auto");
             v.setTextColor(Ui.MUTED);
-            v.setTextSize(14);
+            v.setTextSize(10);
         } else {
             d.setColor(color);
         }
@@ -86,6 +143,9 @@ public class ColorPanel extends LinearLayout {
         v.setBackground(d);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
         lp.rightMargin = Ui.dp(c, 10);
+        lp.leftMargin = Ui.dp(c, 2);
+        lp.topMargin = Ui.dp(c, 2);
+        lp.bottomMargin = Ui.dp(c, 2);
         v.setLayoutParams(lp);
         v.setOnClickListener(x -> {
             Prefs.p(c).edit().putInt(key, color).apply();
@@ -95,65 +155,26 @@ public class ColorPanel extends LinearLayout {
         return v;
     }
 
-    private static final String[] ZONE_IDS = {"UTC", "America/Los_Angeles", "America/Denver", "America/Chicago", "America/New_York",
-        "America/Toronto", "America/Mexico_City", "America/Sao_Paulo", "America/Argentina/Buenos_Aires", "Atlantic/Reykjavik",
-        "Europe/London", "Europe/Dublin", "Europe/Paris", "Europe/Berlin", "Europe/Madrid", "Europe/Rome", "Europe/Istanbul",
-        "Europe/Moscow", "Africa/Cairo", "Africa/Lagos", "Africa/Nairobi", "Africa/Johannesburg", "Asia/Dubai", "Asia/Riyadh",
-        "Asia/Tehran", "Asia/Karachi", "Asia/Kolkata", "Asia/Dhaka", "Asia/Bangkok", "Asia/Jakarta", "Asia/Singapore",
-        "Asia/Hong_Kong", "Asia/Shanghai", "Asia/Manila", "Asia/Tokyo", "Asia/Seoul", "Australia/Perth", "Australia/Sydney",
-        "Pacific/Auckland", "Pacific/Honolulu"};
-
-    private static String zoneName(String id) {
-        if (id == null || id.isEmpty()) return "Off";
-        return id.equals("UTC") ? "UTC" : id.substring(id.lastIndexOf('/') + 1).replace('_', ' ');
-    }
-
-    /** World-clock slots: the cities shown by the Twin clocks and World clock styles. */
-    private void zoneRows() {
+    private void layoutTab() {
         Context c = getContext();
-        addView(Ui.text(c, "World clocks (Twin clocks, World clock)", 14, Ui.MUTED, false), Ui.lp(-2, -2, Ui.dp(c, 18)));
-        LinearLayout row = new LinearLayout(c);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        HorizontalScrollView hs = new HorizontalScrollView(c);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.addView(row);
-        addView(hs, Ui.lp(-1, -2, Ui.dp(c, 6)));
-        for (int slot = 0; slot < 3; slot++) {
-            final int sl = slot;
-            TextView chip = Ui.chip(c, (slot + 1) + "  " + zoneName(Prefs.zones(c)[slot]), false);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-            lp.rightMargin = Ui.dp(c, 8);
-            chip.setOnClickListener(v -> {
-                String[] names = new String[ZONE_IDS.length + 1];
-                names[0] = "Off";
-                for (int i = 0; i < ZONE_IDS.length; i++) names[i + 1] = zoneName(ZONE_IDS[i]);
-                new android.app.AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                        .setTitle("World clock " + (sl + 1))
-                        .setItems(names, (d, which) -> {
-                            Prefs.setZone(c, sl, which == 0 ? "" : ZONE_IDS[which - 1]);
-                            chip.setText((sl + 1) + "  " + names[which]);
-                            changed.run();
-                        }).show();
-            });
-            row.addView(chip, lp);
-        }
-    }
-
-    private void sizeRow() {
+        TextView pv = Ui.text(c, "Drag the clock on screen", 15, Ui.INK, true);
+        pv.setGravity(Gravity.CENTER);
+        pv.setBackground(Ui.shape(c, Ui.ACCENT, 20, 0));
+        pv.setPadding(Ui.dp(c, 16), Ui.dp(c, 12), Ui.dp(c, 16), Ui.dp(c, 12));
+        pv.setOnClickListener(v -> preview.run());
+        body.addView(pv, Ui.lp(-1, -2, Ui.dp(c, 12)));
         slider("Size", Prefs.SIZE, 60, 120, 100);
-        slider("Move left / right", Prefs.POS_X, -40, 40, 0);
-        slider("Move up / down", Prefs.POS_Y, -15, 50, 0);
-        TextView reset = Ui.text(getContext(), "Reset position and size", 14, Ui.ACCENT, false);
-        reset.setPadding(0, Ui.dp(getContext(), 14), 0, Ui.dp(getContext(), 6));
+        slider("Left / right", Prefs.POS_X, -40, 40, 0);
+        slider("Up / down", Prefs.POS_Y, -15, 50, 0);
+        TextView reset = Ui.text(c, "Reset size and position", 14, Ui.ACCENT, false);
+        reset.setPadding(0, Ui.dp(c, 14), 0, Ui.dp(c, 6));
         reset.setOnClickListener(v -> {
-            Prefs.p(getContext()).edit().putInt(Prefs.SIZE, 100).putInt(Prefs.POS_X, 0).putInt(Prefs.POS_Y, 0).apply();
+            Prefs.p(c).edit().putInt(Prefs.SIZE, 100).putInt(Prefs.POS_X, 0).putInt(Prefs.POS_Y, 0).apply();
             changed.run();
-            for (SeekBar b : sliders) b.setProgress(b.getTag() instanceof Integer ? (Integer) b.getTag() : 0);
+            show(TAB_LAYOUT);
         });
-        addView(reset);
+        body.addView(reset);
     }
-
-    private final java.util.List<SeekBar> sliders = new java.util.ArrayList<>();
 
     /** A labelled slider that saves straight to the preference and redraws the preview. */
     private void slider(String title, String key, int min, int max, int def) {
@@ -163,11 +184,10 @@ public class ColorPanel extends LinearLayout {
         int cur = Prefs.p(c).getInt(key, def);
         TextView val = Ui.text(c, cur + "%", 14, Ui.ACCENT, false);
         head.addView(val);
-        addView(head, Ui.lp(-1, -2, Ui.dp(c, 14)));
+        body.addView(head, Ui.lp(-1, -2, Ui.dp(c, 12)));
         SeekBar s = new SeekBar(c);
         s.setMax(max - min);
         s.setProgress(cur - min);
-        s.setTag(def - min);
         sliders.add(s);
         Ui.tint(s);
         s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -181,6 +201,39 @@ public class ColorPanel extends LinearLayout {
             @Override public void onStartTrackingTouch(SeekBar sb) {}
             @Override public void onStopTrackingTouch(SeekBar sb) {}
         });
-        addView(s, Ui.lp(-1, -2, Ui.dp(c, 2)));
+        body.addView(s, Ui.lp(-1, -2, Ui.dp(c, 2)));
+    }
+
+    private static String zoneName(String id) {
+        if (id == null || id.isEmpty()) return "Off";
+        return id.equals("UTC") ? "UTC" : id.substring(id.lastIndexOf('/') + 1).replace('_', ' ');
+    }
+
+    private void citiesTab() {
+        Context c = getContext();
+        body.addView(Ui.text(c, "Cities shown by this style", 13, Ui.MUTED, false), Ui.lp(-2, -2, Ui.dp(c, 10)));
+        for (int slot = 0; slot < 3; slot++) {
+            final int sl = slot;
+            LinearLayout row = Ui.row(c);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackground(Ui.shape(c, Ui.SURFACE, 14, Ui.LINE));
+            row.setPadding(Ui.dp(c, 16), Ui.dp(c, 14), Ui.dp(c, 16), Ui.dp(c, 14));
+            row.addView(Ui.text(c, "City " + (slot + 1), 14, Ui.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView val = Ui.text(c, zoneName(Prefs.zones(c)[slot]) + "  ›", 15, Ui.TEXT, true);
+            row.addView(val);
+            row.setOnClickListener(v -> {
+                String[] names = new String[ZONE_IDS.length + 1];
+                names[0] = "Off";
+                for (int i = 0; i < ZONE_IDS.length; i++) names[i + 1] = zoneName(ZONE_IDS[i]);
+                new android.app.AlertDialog.Builder(c, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle("City " + (sl + 1))
+                        .setItems(names, (d, which) -> {
+                            Prefs.setZone(c, sl, which == 0 ? "" : ZONE_IDS[which - 1]);
+                            val.setText(names[which] + "  ›");
+                            changed.run();
+                        }).show();
+            });
+            body.addView(row, Ui.lp(-1, -2, Ui.dp(c, 8)));
+        }
     }
 }
