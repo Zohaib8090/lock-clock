@@ -25,7 +25,8 @@ import java.util.Locale;
 
 /** Draws the clock in one of several styles. Everything is white on transparent/black. */
 public class ClockView extends View {
-    static final String[] STYLES = {"Lock screen", "Glow", "Stacked", "Flip", "Analog", "Outline", "Pulse"};
+    static final String[] STYLES = {"Lock screen", "Glow", "Stacked", "Flip", "Analog", "Outline", "Pulse",
+            "Words", "Ring", "Dots", "Big hour", "Orbit"};
 
     /** Fraction of the screen height below which widgets and the music card can start. */
     static float contentTop(int style) {
@@ -36,6 +37,11 @@ public class ClockView extends View {
             case 3: return 0.42f;
             case 4: return 0.46f;
             case 5: return 0.33f;
+            case 7: return 0.40f;
+            case 8: return 0.56f;
+            case 9: return 0.50f;
+            case 10: return 0.47f;
+            case 11: return 0.56f;
             default: return 0.50f;
         }
     }
@@ -128,7 +134,12 @@ public class ClockView extends View {
             case 3: animated = drawFlip(c, w, h, hs, ms); break;
             case 4: drawAnalog(c, w, h, cal); break;
             case 5: drawOutline(c, w, h, hs + ":" + ms, t); break;
-            default: drawPulse(c, w, h, hs + ":" + ms, t); animated = true; break;
+            case 6: drawPulse(c, w, h, hs + ":" + ms, t); animated = true; break;
+            case 7: drawWords(c, w, h, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE)); break;
+            case 8: drawRing(c, w, h, hs + ":" + ms, cal); break;
+            case 9: drawDots(c, w, h, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), hs + ":" + ms); break;
+            case 10: drawBigHour(c, w, h, hs, ms); break;
+            default: drawOrbit(c, w, h, hs + ":" + ms, cal); break;
         }
         c.restore();
 
@@ -303,5 +314,150 @@ public class ClockView extends View {
         p.setColor(Color.argb((int) (255 * (0.86f + 0.14f * (float) Math.sin(t * 1.6))), 255, 255, 255));
         drawCentered(c, time, cx, cy + p.getTextSize() * 0.35f);
         drawDate(c, cx, cy + w * 0.5f + 20 * dp, 0.6f);
+    }
+
+    // 7 - the time spelled out: the hour big, the minutes under it in a softer colour
+    private static final String[] ONES = {"", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+            "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"};
+    private static final String[] TENS = {"", "", "twenty", "thirty", "forty", "fifty"};
+
+    private static String number(int n) {
+        if (n < 20) return ONES[n];
+        return TENS[n / 10] + (n % 10 == 0 ? "" : " " + ONES[n % 10]);
+    }
+
+    private void drawWords(Canvas c, int w, int h, int hour24, int min) {
+        int hr = h24 ? hour24 : (hour24 % 12 == 0 ? 12 : hour24 % 12);
+        String hourWord = hr == 0 ? "midnight" : number(hr);
+        String minWord = min == 0 ? (hr == 0 ? "" : "o'clock") : (min < 10 ? "oh " : "") + number(min);
+        float x = w * 0.12f, y = h * 0.34f;
+        p.reset();
+        p.setAntiAlias(true);
+        p.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        p.setTextSize(100f);
+        p.setTextSize(Math.min(64 * dp, 100f * w * 0.76f / Math.max(1f, p.measureText(hourWord))));
+        p.setColor(Color.WHITE);
+        c.drawText(hourWord, x, y, p);
+        float s1 = p.getTextSize();
+        p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        p.setTextSize(100f);
+        p.setTextSize(Math.min(s1 * 0.8f, 100f * w * 0.76f / Math.max(1f, p.measureText(minWord))));
+        p.setColor(Color.rgb(150, 200, 255));
+        c.drawText(minWord, x, y + p.getTextSize() * 1.15f, p);
+        float dy = y + s1 * 0.8f * 1.15f + 52 * dp;
+        p.reset();
+        p.setAntiAlias(true);
+        p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        p.setTextSize(15 * dp);
+        p.setLetterSpacing(0.12f);
+        p.setColor(Color.argb(165, 255, 255, 255));
+        c.drawText(dateFmt.format(Calendar.getInstance().getTime()).toUpperCase(Locale.getDefault()), x, dy, p);
+    }
+
+    // 8 - a ring that fills as the minute passes, time inside
+    private void drawRing(Canvas c, int w, int h, String time, Calendar cal) {
+        float cx = w / 2f, cy = h * 0.42f, r = w * 0.34f;
+        p.reset();
+        p.setAntiAlias(true);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(9 * dp);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setColor(Color.argb(38, 255, 255, 255));
+        c.drawCircle(cx, cy, r, p);
+        float frac = (cal.get(Calendar.SECOND) + cal.get(Calendar.MILLISECOND) / 1000f) / 60f;
+        p.setColor(Color.rgb(120, 220, 205));
+        rect.set(cx - r, cy - r, cx + r, cy + r);
+        c.drawArc(rect, -90f, Math.max(1f, frac * 360f), false, p);
+        p.reset();
+        p.setAntiAlias(true);
+        p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        fit(p, time, r * 1.45f);
+        p.setColor(Color.WHITE);
+        drawCentered(c, time, cx, cy + p.getTextSize() * 0.35f);
+        drawDate(c, cx, cy + r + 56 * dp, 0.65f);
+    }
+
+    // 9 - binary-coded dots: hour tens/units, minute tens/units, with the time written under them
+    private void drawDots(Canvas c, int w, int h, int hour24, int min, String time) {
+        int hr = h24 ? hour24 : (hour24 % 12 == 0 ? 12 : hour24 % 12);
+        int[] digits = {hr / 10, hr % 10, min / 10, min % 10};
+        int[] rows = {2, 4, 3, 4};
+        float step = Math.min(w * 0.17f, 46 * dp), rad = step * 0.28f;
+        float groupGap = step * 0.6f;
+        float total = 4 * step + groupGap;
+        float x0 = (w - total) / 2f + step / 2f, top = h * 0.16f;
+        p.reset();
+        p.setAntiAlias(true);
+        for (int col = 0; col < 4; col++) {
+            float x = x0 + col * step + (col >= 2 ? groupGap : 0);
+            for (int bit = 0; bit < rows[col]; bit++) {
+                boolean on = (digits[col] >> bit & 1) == 1;
+                float y = top + (3 - bit) * step;
+                p.setColor(on ? Color.WHITE : Color.argb(45, 255, 255, 255));
+                c.drawCircle(x, y, rad, p);
+            }
+        }
+        p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        p.setTextSize(30 * dp);
+        p.setColor(Color.argb(210, 255, 255, 255));
+        drawCentered(c, time, w / 2f, top + 3 * step + 66 * dp);
+        drawDate(c, w / 2f, top + 3 * step + 100 * dp, 0.6f);
+    }
+
+    // 10 - a huge thin hour, the minutes in a pill under it
+    private void drawBigHour(Canvas c, int w, int h, String hs, String ms) {
+        p.reset();
+        p.setAntiAlias(true);
+        p.setTypeface(Typeface.create("sans-serif-thin", Typeface.NORMAL));
+        fit(p, "00", w * 0.86f);
+        p.setColor(Color.WHITE);
+        float base = h * 0.46f;
+        drawCentered(c, hs, w / 2f, base);
+        float pw = w * 0.34f, ph = 54 * dp, py = base + 22 * dp;
+        p.reset();
+        p.setAntiAlias(true);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(2 * dp);
+        p.setColor(Color.rgb(255, 190, 120));
+        rect.set(w / 2f - pw / 2f, py, w / 2f + pw / 2f, py + ph);
+        c.drawRoundRect(rect, ph / 2f, ph / 2f, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        p.setTextSize(30 * dp);
+        drawCentered(c, ms, w / 2f, py + ph / 2f + 10.5f * dp);
+        drawDate(c, w / 2f, py + ph + 44 * dp, 0.6f);
+    }
+
+    // 11 - two rings with a dot each: the outer one is the minute, the inner one the hour
+    private void drawOrbit(Canvas c, int w, int h, String time, Calendar cal) {
+        float cx = w / 2f, cy = h * 0.42f, r = w * 0.36f, r2 = r * 0.64f;
+        float min = cal.get(Calendar.MINUTE) + cal.get(Calendar.SECOND) / 60f;
+        float hour = (cal.get(Calendar.HOUR) % 12) + min / 60f;
+        p.reset();
+        p.setAntiAlias(true);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(1.5f * dp);
+        p.setColor(Color.argb(60, 255, 255, 255));
+        c.drawCircle(cx, cy, r, p);
+        c.drawCircle(cx, cy, r2, p);
+        p.setStyle(Paint.Style.FILL);
+        orbitDot(c, cx, cy, r, min * 6f, 9 * dp, Color.rgb(120, 220, 205));
+        orbitDot(c, cx, cy, r2, hour * 30f, 7 * dp, Color.rgb(255, 190, 120));
+        p.reset();
+        p.setAntiAlias(true);
+        p.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        fit(p, time, r2 * 1.25f);
+        p.setColor(Color.WHITE);
+        drawCentered(c, time, cx, cy + p.getTextSize() * 0.35f);
+        drawDate(c, cx, cy + r + 56 * dp, 0.65f);
+    }
+
+    private void orbitDot(Canvas c, float cx, float cy, float r, float deg, float rad, int color) {
+        double a = Math.toRadians(deg);
+        float x = cx + (float) Math.sin(a) * r, y = cy - (float) Math.cos(a) * r;
+        p.setColor(color);
+        p.setShadowLayer(8 * dp, 0, 0, color);
+        c.drawCircle(x, y, rad, p);
+        p.clearShadowLayer();
     }
 }
