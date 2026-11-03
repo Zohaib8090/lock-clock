@@ -66,6 +66,26 @@ public class ClockView extends View {
         return st == n + 13 || st == n + 41 || st == n + 42;
     }
 
+    private long deviceAt;
+
+    /** Battery level, charging state and storage use for the styles that show them; read at most every 5 s. */
+    private void refreshDevice() {
+        long now = SystemClock.uptimeMillis();
+        if (now - deviceAt < 5000 && deviceAt != 0) return;
+        deviceAt = now;
+        try {
+            android.content.Intent i = getContext().registerReceiver(null, new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+            if (i != null) {
+                int level = i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), scale = i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
+                more.battery = level < 0 ? -1 : Math.round(level * 100f / Math.max(1, scale));
+                more.charging = i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0;
+            }
+            android.os.StatFs fs = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
+            more.storage = 1f - (float) fs.getAvailableBytes() / Math.max(1L, fs.getTotalBytes());
+        } catch (Exception ignored) {
+        }
+    }
+
     private static final long FLIP_MS = 520;
 
     private int main = Color.WHITE, accent, text, handH, handM, handS;
@@ -210,6 +230,7 @@ public class ClockView extends View {
             case 10: drawBigHour(c, w, h, hs, ms); break;
             case 11: drawOrbit(c, w, h, ts, cal); break;
             default:
+                refreshDevice();
                 MoreStyles.fill(more, cal, h24, showSeconds, w, h, dp, t);
                 int k = style - MoreStyles.BASE;
                 if (k < MoreStyles.NAMES.length) {

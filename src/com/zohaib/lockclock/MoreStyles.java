@@ -50,6 +50,9 @@ final class MoreStyles {
         boolean h24, showSec;
         String hh, mm, ss, ampm, date, day, month, dayNum, zone;
         int zoneHours;
+        int battery = -1;       // percent, -1 when unknown
+        boolean charging;
+        float storage;          // fraction of the phone storage in use
     }
 
     static void fill(T s, Calendar cal, boolean h24, boolean showSec, int w, int h, float dp, float t) {

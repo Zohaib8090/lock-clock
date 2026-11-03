@@ -949,7 +949,7 @@ final class Looks {
         }
     }
 
-    private static void ring(Canvas c, T s, float cx, float cy, float r, float frac, String label) {
+    private static void ring(Canvas c, T s, float cx, float cy, float r, float frac, int color) {
         reset();
         P.setStyle(Paint.Style.STROKE);
         P.setStrokeWidth(7 * s.dp);
@@ -957,12 +957,23 @@ final class Looks {
         P.setColor(a(WHITE, 0.25f));
         R.set(cx - r, cy - r, cx + r, cy + r);
         c.drawArc(R, 0, 360, false, P);
-        P.setColor(WHITE);
-        c.drawArc(R, -90, 360 * frac, false, P);
-        text(c, label, cx, cy + 7 * s.dp, "sans-serif-medium", Typeface.BOLD, 19 * s.dp, WHITE);
+        P.setColor(color);
+        c.drawArc(R, -90, 360 * Math.max(0.02f, Math.min(1f, frac)), false, P);
     }
 
-    /** The big time with the date over it, up to three other cities under it, and two progress rings. */
+    /** A small phone outline, drawn inside the right-hand ring. */
+    private static void phoneIcon(Canvas c, T s, float cx, float cy) {
+        reset();
+        P.setStyle(Paint.Style.STROKE);
+        P.setStrokeWidth(2.4f * s.dp);
+        P.setColor(WHITE);
+        R.set(cx - 9 * s.dp, cy - 16 * s.dp, cx + 9 * s.dp, cy + 16 * s.dp);
+        c.drawRoundRect(R, 5 * s.dp, 5 * s.dp, P);
+        P.setStrokeCap(Paint.Cap.ROUND);
+        c.drawLine(cx - 3 * s.dp, cy + 11 * s.dp, cx + 3 * s.dp, cy + 11 * s.dp, P);
+    }
+
+    /** The big time with the date over it, up to three other cities under it, the battery and the storage. */
     private static void world(Canvas c, T s) {
         float cx = s.w / 2f;
         text(c, sub(s, fmt("EEEE, MMMM d")), cx, s.h * 0.09f, "sans-serif-medium", Typeface.BOLD, 24 * s.dp, WHITE);
@@ -984,12 +995,14 @@ final class Looks {
             rows++;
         }
         float ry = y + Math.max(1, rows) * rowH * 0.5f - 12 * s.dp, rr = 36 * s.dp;
-        float day = (s.hour24 * 60 + s.minute) / 1440f;
-        float year = Integer.parseInt(fmt("D")) / 366f;
-        ring(c, s, s.w * 0.15f, ry, rr, day, Math.round(day * 100) + "%");
-        ring(c, s, s.w * 0.85f, ry, rr, year, Math.round(year * 100) + "%");
-        small(c, s, "DAY", s.w * 0.15f, ry + rr + 28 * s.dp, 0.6f);
-        small(c, s, "YEAR", s.w * 0.85f, ry + rr + 28 * s.dp, 0.6f);
+        // left: the battery; right: a phone with how full its storage is
+        float bat = s.battery < 0 ? 0f : s.battery / 100f;
+        ring(c, s, s.w * 0.15f, ry, rr, bat, s.charging ? acc(0xFF7CE38B) : (s.battery >= 0 && s.battery <= 15 ? 0xFFFF6B6B : WHITE));
+        text(c, s.battery < 0 ? "--" : s.battery + "%", s.w * 0.15f, ry + 7 * s.dp, "sans-serif-medium", Typeface.BOLD, 19 * s.dp, WHITE);
+        small(c, s, s.charging ? "CHARGING" : "BATTERY", s.w * 0.15f, ry + rr + 28 * s.dp, 0.6f);
+        ring(c, s, s.w * 0.85f, ry, rr, s.storage, WHITE);
+        phoneIcon(c, s, s.w * 0.85f, ry);
+        small(c, s, Math.round(s.storage * 100) + "% STORAGE", s.w * 0.85f, ry + rr + 28 * s.dp, 0.6f);
     }
 
     /** One rounded tile per chosen city: the name curved over the top, hour over minute, and the day. */
