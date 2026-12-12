@@ -203,7 +203,7 @@ public class BottomPager extends FrameLayout {
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent e) {
-        if (!(slotCount() > 1 || (swipeEnabled && twoPages()))) return false;
+        if (!canDrag()) return false;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 downX = e.getX();
@@ -224,6 +224,11 @@ public class BottomPager extends FrameLayout {
         return false;
     }
 
+    private boolean canDrag() { return slotCount() > 1 || (swipeEnabled && twoPages()); }
+
+    /** True while this area shows something, so touches on and around it should be kept here. */
+    boolean zoneActive() { return slotCount() > 0 || page == 1; }
+
     private static final int NONE = 0, SLOT = 1, CAPSULE = 2;
 
     /** What a vertical drag of this sign does from the current page: nothing, change slot, or swap with the capsule. */
@@ -237,7 +242,27 @@ public class BottomPager extends FrameLayout {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        if (!dragging) return super.onTouchEvent(e);
+        if (!dragging) {
+            // Touches that no child took (gaps in the card, or the touch-safe margin around it).
+            if (!zoneActive() || !Prefs.touchLock(getContext())) return super.onTouchEvent(e);
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = e.getX();
+                    downY = e.getY();
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float mx = e.getX() - downX, my = e.getY() - downY;
+                    if (canDrag() && Math.abs(my) > slop && Math.abs(my) > Math.abs(mx) * 1.5f) {
+                        dragging = true;
+                        lastDy = 0;
+                        break; // carry on into the drag handling below
+                    }
+                    return true;
+                }
+                default:
+                    return true;
+            }
+        }
         float h = Math.max(1, getHeight());
         float dy = e.getY() - downY;
         switch (e.getActionMasked()) {

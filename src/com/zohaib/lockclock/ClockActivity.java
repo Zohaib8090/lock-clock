@@ -212,7 +212,11 @@ public class ClockActivity extends Activity {
         pager.setSwipeEnabled(Prefs.capsuleSwap(this));
         pager.setCapsuleBig(Prefs.capsuleBig(this));
         pager.setPageListener(p -> badge.setSuppressed(p == 1));
-        content.addView(pager, new LinearLayout.LayoutParams(-1, -2));
+        // A touch-safe margin around the bottom area: touches there stay there (see TouchZone).
+        final int zp = Ui.dp(this, 24);
+        LinearLayout.LayoutParams zlp = new LinearLayout.LayoutParams(-1, -2);
+        zlp.setMargins(-zp, -zp, -zp, -zp);
+        content.addView(new TouchZone(this, pager, zp), zlp);
         if (Prefs.music(this)) {
             music = new MusicCard(this);
             music.setOnPlayChange(() -> {

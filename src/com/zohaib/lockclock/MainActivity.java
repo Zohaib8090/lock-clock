@@ -404,6 +404,11 @@ public class MainActivity extends Activity {
         card.addView(Ui.text(this, "Only notifications that keep changing count as live: a running timer, a progress bar, navigation, a call. A fixed one that just sits there stays out. "
                 + "Swipe sideways, or tap, to move between several.", 12, Ui.MUTED, false), Ui.lp(-1, -2, Ui.dp(this, 6)));
 
+        Switch lock = Ui.switchRow(this, card, "Protect the player and live area from stray touches", Prefs.touchLock(this));
+        lock.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.TOUCH_LOCK, on).apply());
+        card.addView(Ui.text(this, "Touches on, and a little way around, the player and live cards stay there: a light accidental tap no longer closes the clock or wakes the screen.",
+                12, Ui.MUTED, false));
+
         Switch cal = Ui.switchRow(this, card, "Next calendar event", Prefs.calEvent(this));
         cal.setOnCheckedChangeListener((v, on) -> {
             if (on && checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {

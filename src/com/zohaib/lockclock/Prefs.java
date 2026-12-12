@@ -65,6 +65,7 @@ final class Prefs {
     static final String WEATHER_CITY = "weatherCity";
     static final String WEATHER_F = "weatherF";
     static final String WEATHER_LOC = "weatherLoc";
+    static final String TOUCH_LOCK = "touchLock";
     static final String DOUBLE_TAP = "doubleTap";
     static final String W_LAT = "wLat";
     static final String W_LON = "wLon";
@@ -146,6 +147,8 @@ final class Prefs {
     /** Use the approximate location of the phone for the weather; the typed city is the fallback. */
     static boolean weatherLoc(Context c) { return p(c).getBoolean(WEATHER_LOC, false); }
     static boolean weatherF(Context c) { return p(c).getBoolean(WEATHER_F, false); }
+    /** Touches on and just around the player / live area stay there and never close the clock or wake the screen. */
+    static boolean touchLock(Context c) { return p(c).getBoolean(TOUCH_LOCK, true); }
     /** Tap the clock twice to wake the phone; a single tap then no longer closes the clock. */
     static boolean doubleTap(Context c) { return p(c).getBoolean(DOUBLE_TAP, false); }
 
