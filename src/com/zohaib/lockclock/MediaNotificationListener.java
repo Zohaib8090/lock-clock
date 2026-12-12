@@ -71,10 +71,29 @@ public class MediaNotificationListener extends NotificationListenerService {
         if (x.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.when > 0) return true;
         if (x.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0 || x.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)) return true;
         if (x.getBoolean("android.requestPromotedOngoing")) return true; // Android 16 live updates
+        if (samsungLive(x)) return true;
         String tpl = x.getString(Notification.EXTRA_TEMPLATE);
         if (tpl != null && tpl.endsWith("CallStyle")) return true;
         String cat = n.category;
         return "navigation".equals(cat) || "progress".equals(cat) || "stopwatch".equals(cat) || Notification.CATEGORY_CALL.equals(cat);
+    }
+
+    /**
+     * One UI's own "ongoing activity" notifications (Samsung Clock timer and stopwatch, and the like,
+     * which One UI shows as live items in the Now Bar). They carry no chronometer, progress or
+     * category; the only sign is Samsung's own "android.ongoingActivityNoti.*" extras.
+     */
+    private static boolean samsungLive(android.os.Bundle x) {
+        for (String k : x.keySet()) if (k.startsWith("android.ongoingActivityNoti.")) return true;
+        return false;
+    }
+
+    private static String samsungText(android.os.Bundle x, String... keys) {
+        for (String k : keys) {
+            CharSequence v = x.getCharSequence(k);
+            if (v != null && v.toString().trim().length() > 0) return v.toString().trim();
+        }
+        return "";
     }
 
     /** Apps that currently have an ongoing notification, as {package, label}, for the hide list. */
@@ -135,6 +154,10 @@ public class MediaNotificationListener extends NotificationListenerService {
                 CharSequence x = n.extras.getCharSequence(Notification.EXTRA_TEXT);
                 it.title = t == null ? "" : t.toString().trim();
                 it.text = x == null ? "" : x.toString().trim();
+                if (samsungLive(n.extras)) { // Samsung Clock and others keep their text in Samsung's own extras
+                    if (it.title.isEmpty()) it.title = samsungText(n.extras, "android.ongoingActivityNoti.primaryInfo", "android.ongoingActivityNoti.nowbarPrimaryInfo");
+                    if (it.text.isEmpty()) it.text = samsungText(n.extras, "android.ongoingActivityNoti.secondaryInfo", "android.ongoingActivityNoti.nowbarSecondaryInfo");
+                }
                 if (it.title.isEmpty() && it.text.isEmpty()) continue;
                 try {
                     it.app = pm.getApplicationLabel(pm.getApplicationInfo(sbn.getPackageName(), 0)).toString();
