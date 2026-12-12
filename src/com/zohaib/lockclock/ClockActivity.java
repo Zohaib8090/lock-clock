@@ -57,6 +57,7 @@ public class ClockActivity extends Activity {
     static final String EXTRA_EVENT_MS = "eventMs";
     static final String EXTRA_KEEP = "keep";
     static final String EXTRA_TEST = "test";
+    static final String EXTRA_ALARM_PREVIEW = "alarmPreview";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Random random = new Random();
@@ -314,7 +315,11 @@ public class ClockActivity extends Activity {
     /** Weather, next calendar event and notification icons under the clock. */
     private void refreshInfo() {
         refreshNotifIcons();
-        info.setAlarm(NextAlarm.find(this));
+        if (getIntent().getBooleanExtra(EXTRA_ALARM_PREVIEW, false)) {
+            info.setAlarm((Prefs.h24(this) ? "07:30" : "7:30 AM") + "\nThis is a preview: your next alarm will appear here");
+        } else {
+            info.setAlarm(NextAlarm.find(this));
+        }
         if (Prefs.weather(this)) {
             showWeather();
             WeatherInfo.refresh(this, this::showWeather);

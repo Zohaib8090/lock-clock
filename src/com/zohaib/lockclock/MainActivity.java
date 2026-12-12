@@ -539,6 +539,10 @@ public class MainActivity extends Activity {
             });
             tests.addView(chip);
         }
+        TextView alarmTest = Ui.chip(this, "Next alarm", false); // shows a sample alarm, so no real one is needed
+        alarmTest.setOnClickListener(v -> startActivity(new Intent(this, ClockActivity.class)
+                .putExtra(ClockActivity.EXTRA_ALARM_PREVIEW, true).putExtra(ClockActivity.EXTRA_KEEP, true)));
+        tests.addView(alarmTest);
         card.addView(tests, Ui.lp(-1, -2, Ui.dp(this, 8)));
         box.addView(card, Ui.lp(-1, -2, Ui.dp(this, 10)));
     }
