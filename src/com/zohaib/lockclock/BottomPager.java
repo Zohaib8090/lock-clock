@@ -60,8 +60,9 @@ public class BottomPager extends FrameLayout {
 
     /**
      * The first page is one slot shared by the player and the live notifications: the player first
-     * (when there is one), then each live item. Dots under it show how many there are; swipe the dots
-     * or tap one to switch. The up/down swipe to the charging capsule is unchanged.
+     * (when there is one), then each live item. Swipe up to go to the next one and down to go back;
+     * from the last one, swipe up again to reach the charging capsule while charging. Dots under it
+     * show how many there are, and tapping one jumps to it.
      */
     void setPlayer(MusicCard m) {
         Context c = getContext();
@@ -78,17 +79,6 @@ public class BottomPager extends FrameLayout {
         dots = new LinearLayout(c);
         dots.setGravity(Gravity.CENTER);
         dots.setVisibility(GONE);
-        final int dist = Ui.dp(c, 30);
-        final GestureDetector swipes = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onDown(MotionEvent e) { return true; }
-            @Override
-            public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
-                if (a == null || Math.abs(vx) < Math.abs(vy) || Math.abs(b.getX() - a.getX()) < dist) return false;
-                step(b.getX() < a.getX() ? 1 : -1);
-                return true;
-            }
-        });
-        dots.setOnTouchListener((v, e) -> swipes.onTouchEvent(e));
         player.addView(dots, new LinearLayout.LayoutParams(-1, Ui.dp(c, 22)));
         addView(player, 0, new LayoutParams(-1, -2, Gravity.BOTTOM));
     }
@@ -213,7 +203,7 @@ public class BottomPager extends FrameLayout {
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent e) {
-        if (!swipeEnabled || !twoPages()) return false;
+        if (!(slotCount() > 1 || (swipeEnabled && twoPages()))) return false;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 downX = e.getX();
@@ -234,6 +224,17 @@ public class BottomPager extends FrameLayout {
         return false;
     }
 
+    private static final int NONE = 0, SLOT = 1, CAPSULE = 2;
+
+    /** What a vertical drag of this sign does from the current page: nothing, change slot, or swap with the capsule. */
+    private int dragKind(float dy) {
+        boolean capsuleSwap = swipeEnabled && twoPages();
+        if (page == 1) return dy > 0 && capsuleSwap ? CAPSULE : NONE;
+        int last = slotCount() - 1;
+        if (dy < 0) return slot < last ? SLOT : (slot == last && capsuleSwap ? CAPSULE : NONE);
+        return slot > 0 ? SLOT : NONE;
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         if (!dragging) return super.onTouchEvent(e);
@@ -241,15 +242,14 @@ public class BottomPager extends FrameLayout {
         float dy = e.getY() - downY;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_MOVE: {
-                // swipe up goes from the player to the capsule, swipe down back; resist the other way
-                boolean valid = (page == 0 && dy < 0) || (page == 1 && dy > 0);
-                float move = valid ? dy : dy / 4f;
+                int kind = dragKind(dy);
+                float move = kind != NONE ? dy : dy / 4f; // resist when there is nothing that way
                 lastDy = move;
                 float frac = Math.min(1f, Math.abs(move) / h);
                 View cur = page == 0 ? player : capsule, other = page == 0 ? capsule : player;
                 cur.setTranslationY(move);
                 cur.setAlpha(1f - frac);
-                if (valid && other != null) {
+                if (kind == CAPSULE && other != null) {
                     other.setVisibility(VISIBLE);
                     other.setTranslationY(move + (page == 0 ? h : -h));
                     other.setAlpha(frac);
@@ -258,12 +258,25 @@ public class BottomPager extends FrameLayout {
             }
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL: {
-                boolean go = Math.abs(lastDy) > Math.min(h * 0.22f, 120 * getResources().getDisplayMetrics().density)
-                        && ((page == 0 && lastDy < 0) || (page == 1 && lastDy > 0));
+                int kind = dragKind(lastDy);
+                boolean go = kind != NONE && Math.abs(lastDy) > Math.min(h * 0.22f, 120 * getResources().getDisplayMetrics().density);
                 dragging = false;
-                if (go) userPicked = true;
                 handler.removeCallbacksAndMessages(null);
+                if (go && kind == SLOT) {
+                    userPicked = true;
+                    slot += lastDy < 0 ? 1 : -1;
+                    refreshSlots();
+                    // the new item slides in from the direction it was dragged from
+                    player.animate().cancel();
+                    player.setTranslationY(lastDy < 0 ? h * 0.3f : -h * 0.3f);
+                    player.setAlpha(0f);
+                    player.animate().translationY(0).alpha(1f).setDuration(220).setInterpolator(new DecelerateInterpolator()).start();
+                    return true;
+                }
+                if (go) userPicked = true;
                 int target = go ? 1 - page : page;
+                if (go && target == 0) slot = Math.max(0, slotCount() - 1); // back from the capsule: to the last item
+                if (go && target == 0) refreshSlots();
                 show(target, true);
                 if (go && target == 1) capsule.setExpand(capsuleBig ? 1f : 0f, true);
                 return true;
