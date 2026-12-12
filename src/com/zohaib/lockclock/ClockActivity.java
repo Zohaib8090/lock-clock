@@ -66,6 +66,7 @@ public class ClockActivity extends Activity {
     private ChargingBadge badge;
     private BottomPager pager;
     private InfoStrip info;
+    private LiveCard live;
     private long plugWindowUntil;
     /** The Test button on an unplugged phone: pretend a fast charger was just connected. */
     private BatteryInfo simulated;
@@ -206,6 +207,10 @@ public class ClockActivity extends Activity {
         middle.addView(info, new LinearLayout.LayoutParams(-1, -2));
         addWidgets(middle, pad);
         content.addView(middle, new LinearLayout.LayoutParams(-1, 0, 1f));
+        live = new LiveCard(this);
+        LinearLayout.LayoutParams livePa = Ui.lp(-1, -2, 0);
+        livePa.bottomMargin = Ui.dp(this, 8);
+        content.addView(live, livePa);
         // Charging info sits at the bottom, above the player, like One UI's lock screen.
         content.addView(badge, Ui.lp(-1, -2, 0));
         pager = new BottomPager(this);
@@ -313,6 +318,7 @@ public class ClockActivity extends Activity {
 
     private void refreshNotifIcons() {
         info.setIcons(Prefs.notifIcons(this) ? MediaNotificationListener.icons(this) : null);
+        live.setItems(Prefs.liveNotifs(this) ? MediaNotificationListener.live(this) : null);
     }
 
     /** Double tap: back to the normal brightness and on to the real lock screen, screen on. */

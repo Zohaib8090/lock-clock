@@ -59,6 +59,7 @@ final class Prefs {
     static final String M_TIMES = "mTimes";
     static final String M_SKIP = "mSkip";
     static final String NOTIF_ICONS = "notifIcons";
+    static final String LIVE_NOTIFS = "liveNotifs";
     static final String CAL_EVENT = "calEvent";
     static final String WEATHER = "weather";
     static final String WEATHER_CITY = "weatherCity";
@@ -134,6 +135,8 @@ final class Prefs {
 
     /** A row of icons for unread notifications under the clock. */
     static boolean notifIcons(Context c) { return p(c).getBoolean(NOTIF_ICONS, true); }
+    /** Ongoing notifications (navigation, rides, timers) as a card above the player. */
+    static boolean liveNotifs(Context c) { return p(c).getBoolean(LIVE_NOTIFS, true); }
     /** The next calendar event under the clock (needs the calendar permission). */
     static boolean calEvent(Context c) { return p(c).getBoolean(CAL_EVENT, false); }
     /** Temperature and a weather icon under the clock, for the city in {@link #weatherCity}. */

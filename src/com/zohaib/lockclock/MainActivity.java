@@ -370,6 +370,11 @@ public class MainActivity extends Activity {
         card.addView(Ui.text(this, "One small icon per app with a notification waiting. Needs notification access, the same permission the music card uses.",
                 12, Ui.MUTED, false));
 
+        Switch liveSw = Ui.switchRow(this, card, "Live notifications at the bottom", Prefs.liveNotifs(this));
+        liveSw.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.LIVE_NOTIFS, on).apply());
+        card.addView(Ui.text(this, "Ongoing notifications such as navigation, a ride you ordered, a timer or a running chat appear in a card above the player. Music stays in the player.",
+                12, Ui.MUTED, false));
+
         Switch cal = Ui.switchRow(this, card, "Next calendar event", Prefs.calEvent(this));
         cal.setOnCheckedChangeListener((v, on) -> {
             if (on && checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
