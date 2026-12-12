@@ -65,6 +65,7 @@ public class ClockActivity extends Activity {
     private EdgeGlowView effect;
     private ChargingBadge badge;
     private BottomPager pager;
+    private InfoStrip info;
     private long plugWindowUntil;
     /** The Test button on an unplugged phone: pretend a fast charger was just connected. */
     private BatteryInfo simulated;
@@ -89,6 +90,8 @@ public class ClockActivity extends Activity {
                 finishAndRemoveTask();
             } else if (ACTION_POCKET.equals(a)) {
                 setPocketed(i.getBooleanExtra("near", false));
+            } else if (MediaNotificationListener.ACTION_CHANGED.equals(a)) {
+                refreshNotifIcons();
             } else if (ACTION_EFFECT.equals(a)) {
                 playEffect(i.getStringExtra(ClockService.EXTRA_TYPE), i.getLongExtra("ms", 5000),
                         i.getBooleanExtra("test", false));
@@ -111,6 +114,15 @@ public class ClockActivity extends Activity {
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
     private final Runnable untouch = () -> { touched = false; applyBrightness(); };
+
+    /** Refreshes the calendar line once a minute, and the weather when its cached reading is old. */
+    private final Runnable infoTick = new Runnable() {
+        @Override
+        public void run() {
+            refreshInfo();
+            handler.postDelayed(this, 60_000);
+        }
+    };
 
     private final Runnable batteryTick = new Runnable() {
         @Override
@@ -184,6 +196,8 @@ public class ClockActivity extends Activity {
 
         badge = new ChargingBadge(this);
 
+        info = new InfoStrip(this);
+        content.addView(info, new LinearLayout.LayoutParams(-1, -2));
         addWidgets(content, pad);
         View spacer = new View(this);
         content.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
@@ -211,7 +225,17 @@ public class ClockActivity extends Activity {
         effect = new EdgeGlowView(this, Color.WHITE);
         root.addView(effect, new FrameLayout.LayoutParams(-1, -1));
 
-        root.setOnClickListener(v -> finishAndRemoveTask());
+        if (Prefs.doubleTap(this)) {
+            // A single tap only brightens (see dispatchTouchEvent); tapping twice wakes the phone.
+            final android.view.GestureDetector taps = new android.view.GestureDetector(this,
+                    new android.view.GestureDetector.SimpleOnGestureListener() {
+                        @Override public boolean onDown(MotionEvent e) { return true; }
+                        @Override public boolean onDoubleTap(MotionEvent e) { wake(); return true; }
+                    });
+            root.setOnTouchListener((v, e) -> taps.onTouchEvent(e));
+        } else {
+            root.setOnClickListener(v -> finishAndRemoveTask());
+        }
         setContentView(root);
 
         WindowInsetsController ic = w.getInsetsController();
@@ -241,6 +265,7 @@ public class ClockActivity extends Activity {
         f.addAction(ACTION_DISMISS);
         f.addAction(ACTION_POCKET);
         f.addAction(ACTION_EFFECT);
+        f.addAction(MediaNotificationListener.ACTION_CHANGED);
         registerReceiver(receiver, f, Context.RECEIVER_NOT_EXPORTED);
         registered = true;
         ClockService.clockShowing = true;
@@ -250,10 +275,47 @@ public class ClockActivity extends Activity {
         scheduleRelease();
         handler.postDelayed(shift, 60_000);
         handler.post(batteryTick);
+        handler.post(infoTick);
         if (event != null) {
             final boolean test = getIntent().getBooleanExtra(EXTRA_TEST, false);
             handler.postDelayed(() -> playEffect(event, eventMs, test), 700);
         }
+    }
+
+    /** Weather, next calendar event and notification icons under the clock. */
+    private void refreshInfo() {
+        refreshNotifIcons();
+        if (Prefs.weather(this)) {
+            showWeather();
+            WeatherInfo.refresh(this, this::showWeather);
+        } else {
+            info.setWeather(null, 0);
+        }
+        if (Prefs.calEvent(this)) {
+            final Context app = getApplicationContext();
+            new Thread(() -> {
+                final String text = NextEvent.find(app);
+                handler.post(() -> { if (!isDestroyed()) info.setEvent(text); });
+            }, "next-event").start();
+        } else {
+            info.setEvent(null);
+        }
+    }
+
+    private void showWeather() {
+        if (!isDestroyed()) info.setWeather(WeatherInfo.temp(this), WeatherInfo.cachedKind(this));
+    }
+
+    private void refreshNotifIcons() {
+        info.setIcons(Prefs.notifIcons(this) ? MediaNotificationListener.icons(this) : null);
+    }
+
+    /** Double tap: back to the normal brightness and on to the real lock screen, screen on. */
+    private void wake() {
+        handler.removeCallbacksAndMessages(null);
+        setBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE);
+        ExtraDim.restore(this);
+        finishAndRemoveTask();
     }
 
     /** How long to keep the screen on from now, in ms (0 = keep it on until the user locks). */

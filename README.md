@@ -69,8 +69,9 @@ adb shell pm grant com.zohaib.lockclock android.permission.WRITE_SECURE_SETTINGS
 | Foreground service, boot completed, ignore battery optimisations | Keep the clock available after a restart |
 | Notifications | The service notification, and notification effects |
 | Phone state | Call effect |
+| Calendar (optional) | The next event under the clock; read on the phone, never sent anywhere |
 | Write secure settings (optional, via `adb`) | Extra Dim |
-| Internet | The update check, nothing else |
+| Internet | The update check, and the weather city lookup if you turn weather on |
 
 ## Updates
 

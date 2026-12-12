@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
         whenCard();
         behaviorCard();
         effectsCard();
+        infoCard();
 
         Button preview = Ui.pill(this, "Preview now", false);
         preview.setOnClickListener(v -> startActivity(new Intent(this, ClockActivity.class)));
@@ -290,6 +291,80 @@ public class MainActivity extends Activity {
         Switch touch = Ui.switchRow(this, card, "Brighten when I touch the player or widgets", Prefs.touchBright(this));
         touch.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.TOUCH_BRIGHT, on).apply());
         card.addView(Ui.text(this, "Off: touching the clock screen keeps it awake but does not make it brighter.",
+                12, Ui.MUTED, false));
+        box.addView(card, Ui.lp(-1, -2, Ui.dp(this, 10)));
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        if (code == 3) { // calendar, asked for by the "Next calendar event" switch
+            boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+            Prefs.p(this).edit().putBoolean(Prefs.CAL_EVENT, ok).apply();
+            build();
+        }
+    }
+
+    /** What else appears under the clock, and double-tap to wake. */
+    private void infoCard() {
+        box.addView(Ui.label(this, "UNDER THE CLOCK"), Ui.lp(-1, -2, Ui.dp(this, 22)));
+        LinearLayout card = Ui.card(this);
+        card.setPadding(Ui.dp(this, 20), Ui.dp(this, 10), Ui.dp(this, 20), Ui.dp(this, 14));
+        Switch icons = Ui.switchRow(this, card, "Notification icons", Prefs.notifIcons(this));
+        icons.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.NOTIF_ICONS, on).apply());
+        card.addView(Ui.text(this, "One small icon per app with a notification waiting. Needs notification access, the same permission the music card uses.",
+                12, Ui.MUTED, false));
+
+        Switch cal = Ui.switchRow(this, card, "Next calendar event", Prefs.calEvent(this));
+        cal.setOnCheckedChangeListener((v, on) -> {
+            if (on && checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.READ_CALENDAR}, 3);
+            } else {
+                Prefs.p(this).edit().putBoolean(Prefs.CAL_EVENT, on).apply();
+            }
+        });
+        card.addView(Ui.text(this, "For example \"Meeting at 14:00\", for the next event in the coming 24 hours. Read on the phone only.",
+                12, Ui.MUTED, false));
+
+        Switch weather = Ui.switchRow(this, card, "Weather", Prefs.weather(this));
+        weather.setOnCheckedChangeListener((v, on) -> {
+            Prefs.p(this).edit().putBoolean(Prefs.WEATHER, on).apply();
+            build();
+        });
+        if (Prefs.weather(this)) {
+            final android.widget.EditText city = new android.widget.EditText(this);
+            city.setHint("City, for example Berlin");
+            city.setHintTextColor(Ui.MUTED);
+            city.setTextColor(Ui.TEXT);
+            city.setTextSize(15);
+            city.setSingleLine(true);
+            city.setText(Prefs.weatherCity(this));
+            city.setBackground(Ui.shape(this, Ui.BG, 14, Ui.LINE));
+            city.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
+            city.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+            city.setOnFocusChangeListener((v, focus) -> {
+                if (!focus) Prefs.p(this).edit().putString(Prefs.WEATHER_CITY, city.getText().toString().trim()).apply();
+            });
+            city.setOnEditorActionListener((v, a, e) -> {
+                Prefs.p(this).edit().putString(Prefs.WEATHER_CITY, city.getText().toString().trim()).apply();
+                city.clearFocus();
+                return false;
+            });
+            card.addView(city, Ui.lp(-1, -2, Ui.dp(this, 6)));
+            FlowLayout units = new FlowLayout(this, Ui.dp(this, 8), false);
+            for (int i = 0; i < 2; i++) {
+                final boolean f = i == 1;
+                TextView chip = Ui.chip(this, f ? "\u00b0F" : "\u00b0C", Prefs.weatherF(this) == f);
+                chip.setOnClickListener(x -> { Prefs.p(this).edit().putBoolean(Prefs.WEATHER_F, f).apply(); build(); });
+                units.addView(chip);
+            }
+            card.addView(units, Ui.lp(-1, -2, Ui.dp(this, 8)));
+        }
+        card.addView(Ui.text(this, "Temperature and an icon from Open-Meteo. Only the city name you type is sent; no location permission is used.",
+                12, Ui.MUTED, false), Ui.lp(-1, -2, Ui.dp(this, 4)));
+
+        Switch dbl = Ui.switchRow(this, card, "Double-tap to wake", Prefs.doubleTap(this));
+        dbl.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.DOUBLE_TAP, on).apply());
+        card.addView(Ui.text(this, "Tap the clock twice to go to the lock screen at normal brightness. A single tap then only brightens the clock instead of closing it.",
                 12, Ui.MUTED, false));
         box.addView(card, Ui.lp(-1, -2, Ui.dp(this, 10)));
     }

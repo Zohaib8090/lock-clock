@@ -58,6 +58,18 @@ final class Prefs {
     static final String M_BAR = "mBar";
     static final String M_TIMES = "mTimes";
     static final String M_SKIP = "mSkip";
+    static final String NOTIF_ICONS = "notifIcons";
+    static final String CAL_EVENT = "calEvent";
+    static final String WEATHER = "weather";
+    static final String WEATHER_CITY = "weatherCity";
+    static final String WEATHER_F = "weatherF";
+    static final String DOUBLE_TAP = "doubleTap";
+    static final String W_LAT = "wLat";
+    static final String W_LON = "wLon";
+    static final String W_FOR = "wFor";
+    static final String W_TEMP = "wTemp";
+    static final String W_CODE = "wCode";
+    static final String W_AT = "wAt";
     private static final String HIDDEN = "musicHidden";
     private static final String SEEN = "musicSeen";
 
@@ -118,6 +130,17 @@ final class Prefs {
     static boolean fxCharge(Context c) { return p(c).getBoolean(FX_CHARGE, true); }
     static boolean fxCall(Context c) { return p(c).getBoolean(FX_CALL, true); }
     static boolean fxNotif(Context c) { return p(c).getBoolean(FX_NOTIF, true); }
+
+    /** A row of icons for unread notifications under the clock. */
+    static boolean notifIcons(Context c) { return p(c).getBoolean(NOTIF_ICONS, true); }
+    /** The next calendar event under the clock (needs the calendar permission). */
+    static boolean calEvent(Context c) { return p(c).getBoolean(CAL_EVENT, false); }
+    /** Temperature and a weather icon under the clock, for the city in {@link #weatherCity}. */
+    static boolean weather(Context c) { return p(c).getBoolean(WEATHER, false); }
+    static String weatherCity(Context c) { return p(c).getString(WEATHER_CITY, ""); }
+    static boolean weatherF(Context c) { return p(c).getBoolean(WEATHER_F, false); }
+    /** Tap the clock twice to wake the phone; a single tap then no longer closes the clock. */
+    static boolean doubleTap(Context c) { return p(c).getBoolean(DOUBLE_TAP, false); }
 
     /** A music-card piece (artwork, bar, times, previous/next) shown or not; default shown. */
     static boolean flag(Context c, String key) { return p(c).getBoolean(key, true); }
