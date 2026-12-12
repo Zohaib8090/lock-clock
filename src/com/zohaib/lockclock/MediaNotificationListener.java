@@ -49,6 +49,9 @@ public class MediaNotificationListener extends NotificationListenerService {
         String app = "", title = "", text = "";
         int progress, max;
         long when;
+        /** Shows a running timer from this time (ms since epoch), counting up, or down to it. */
+        long chrono;
+        boolean countDown;
     }
 
     /**
@@ -96,6 +99,10 @@ public class MediaNotificationListener extends NotificationListenerService {
                     it.app = pm.getApplicationLabel(pm.getApplicationInfo(sbn.getPackageName(), 0)).toString();
                 } catch (Exception e) {
                     it.app = sbn.getPackageName();
+                }
+                if (n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.when > 0) {
+                    it.chrono = n.when;
+                    it.countDown = n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN);
                 }
                 it.max = n.extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0);
                 it.progress = n.extras.getInt(Notification.EXTRA_PROGRESS, 0);

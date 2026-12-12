@@ -55,6 +55,16 @@ public class LiveCard extends LinearLayout {
                 t.setEllipsize(TextUtils.TruncateAt.END);
                 col.addView(t);
             }
+            if (it.chrono > 0) { // how long the chat or ride has been running, or the time left
+                android.widget.Chronometer ch = new android.widget.Chronometer(c);
+                long now = System.currentTimeMillis(), real = android.os.SystemClock.elapsedRealtime();
+                ch.setCountDown(it.countDown);
+                ch.setBase(it.countDown ? real + (it.chrono - now) : real - (now - it.chrono));
+                ch.setTextColor(Ui.ACCENT);
+                ch.setTextSize(13);
+                ch.start();
+                col.addView(ch);
+            }
             if (it.max > 0) {
                 ProgressBar pb = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
                 pb.setMax(it.max);

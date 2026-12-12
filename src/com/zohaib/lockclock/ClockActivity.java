@@ -208,9 +208,6 @@ public class ClockActivity extends Activity {
         addWidgets(middle, pad);
         content.addView(middle, new LinearLayout.LayoutParams(-1, 0, 1f));
         live = new LiveCard(this);
-        LinearLayout.LayoutParams livePa = Ui.lp(-1, -2, 0);
-        livePa.bottomMargin = Ui.dp(this, 8);
-        content.addView(live, livePa);
         // Charging info sits at the bottom, above the player, like One UI's lock screen.
         content.addView(badge, Ui.lp(-1, -2, 0));
         pager = new BottomPager(this);
@@ -220,7 +217,6 @@ public class ClockActivity extends Activity {
         content.addView(pager, new LinearLayout.LayoutParams(-1, -2));
         if (Prefs.music(this)) {
             music = new MusicCard(this);
-            pager.setMusic(music);
             music.setOnPlayChange(() -> {
                 // Music started or stopped: keep the screen on while it plays, else the normal timeout
                 if (music.isPlaying() && Prefs.musicKeep(this) && !pocketed) {
@@ -231,6 +227,8 @@ public class ClockActivity extends Activity {
                 }
             });
         }
+
+        pager.setPlayer(music, live);
 
         effect = new EdgeGlowView(this, Color.WHITE);
         root.addView(effect, new FrameLayout.LayoutParams(-1, -1));

@@ -18,6 +18,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
 /**
  * The bottom tile of the clock screen. It holds the music player and the charging capsule as two
@@ -30,6 +31,9 @@ public class BottomPager extends FrameLayout {
     private final ChargeCapsule capsule;
     private final int slop;
     private MusicCard music;
+    private LiveCard live;
+    /** What the first page holds: the live notifications card stacked on the player, bottom aligned. */
+    private LinearLayout player;
     private boolean charging, swipeEnabled = true, capsuleBig, wasCharging, userPicked, first = true, lastAvail;
     private int page; // 0 = player, 1 = capsule
     private float downX, downY, lastDy;
@@ -49,16 +53,26 @@ public class BottomPager extends FrameLayout {
         setClipChildren(false);
     }
 
-    void setMusic(MusicCard m) {
+    /** The first page: live notifications (if any) sit right above the player, in the player's own spot. */
+    void setPlayer(MusicCard m, LiveCard l) {
         music = m;
-        addView(m, 0, new LayoutParams(-1, -2, Gravity.BOTTOM));
+        live = l;
+        player = new LinearLayout(getContext());
+        player.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.bottomMargin = Ui.dp(getContext(), 8);
+        player.addView(l, lp);
+        if (m != null) player.addView(m, new LinearLayout.LayoutParams(-1, -2));
+        addView(player, 0, new LayoutParams(-1, -2, Gravity.BOTTOM));
     }
 
     void setSwipeEnabled(boolean e) { swipeEnabled = e; }
     void setPageListener(java.util.function.IntConsumer l) { pageListener = l; }
     void setCapsuleBig(boolean b) { capsuleBig = b; capsule.setExpand(b ? 1f : 0f, false); }
 
-    private boolean musicAvailable() { return music != null && music.getVisibility() == VISIBLE; }
+    private boolean musicAvailable() {
+        return (music != null && music.getVisibility() == VISIBLE) || (live != null && live.getVisibility() == VISIBLE);
+    }
     private boolean twoPages() { return charging && musicAvailable(); }
 
     /** Called every few seconds. Picks the page from: charging, whether a player exists, and the user's choice. */
@@ -106,7 +120,7 @@ public class BottomPager extends FrameLayout {
         page = p;
         if (pageListener != null) pageListener.accept(p);
         float h = Math.max(1, getHeight());
-        applyPage(music, p == 0, -h, animate);   // the player leaves upward
+        applyPage(player, p == 0, -h, animate);   // the player leaves upward
         applyPage(capsule, p == 1, h, animate);  // the capsule rises from below
     }
 
@@ -165,7 +179,7 @@ public class BottomPager extends FrameLayout {
                 float move = valid ? dy : dy / 4f;
                 lastDy = move;
                 float frac = Math.min(1f, Math.abs(move) / h);
-                View cur = page == 0 ? music : capsule, other = page == 0 ? capsule : music;
+                View cur = page == 0 ? player : capsule, other = page == 0 ? capsule : player;
                 cur.setTranslationY(move);
                 cur.setAlpha(1f - frac);
                 if (valid && other != null) {
