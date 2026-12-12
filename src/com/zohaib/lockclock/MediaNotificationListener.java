@@ -54,6 +54,9 @@ public class MediaNotificationListener extends NotificationListenerService {
         boolean countDown;
         /** A running timer: when it rings (ms since epoch) and its full length; 0 if not known. */
         long timerEnd, timerTotal;
+        /** A paused timer: frozen, with this much time left (ms). */
+        boolean timerPaused;
+        long timerLeft;
         /** The notification's own buttons (Hang up, Mute...). Reply-with-text buttons are left out. */
         List<Action> actions = new ArrayList<>();
     }
@@ -102,41 +105,93 @@ public class MediaNotificationListener extends NotificationListenerService {
      * (and the time the notification was posted, which is when the timer started) work out when it
      * rings and how long it is, so the card can count down and fill a progress bar.
      */
-    private static void samsungTimer(Live it, Notification n) {
+    /** Per timer notification: when it rings, its length, and (while paused) the time left. */
+    private static final java.util.Map<String, long[]> TIMERS = new java.util.HashMap<>();
+
+    private static boolean resumeAction(Notification n) {
+        if (n.actions == null) return false;
+        boolean resume = false;
+        for (Notification.Action a : n.actions) {
+            if (a.title == null) continue;
+            String t = a.title.toString().toLowerCase();
+            if (t.contains("pause") || t.contains("stop")) return false;
+            if (t.contains("resume") || t.contains("start") || t.contains("continue") || t.contains("play")) resume = true;
+        }
+        return resume;
+    }
+
+    private static void samsungTimer(Live it, Notification n, StatusBarNotification sbn) {
         String t = samsungText(n.extras, "android.ongoingActivityNoti.secondaryInfo");
         java.util.regex.Matcher m = RING.matcher(t);
-        if (!m.matches()) return;
+        boolean parsed = m.matches();
+        long[] cache = TIMERS.get(sbn.getKey()); // {end, total, left while paused or -1}
         long total = 0;
-        java.util.regex.Matcher p = PART.matcher(m.group(1));
-        while (p.find()) {
-            long v = Long.parseLong(p.group(1));
-            char u = Character.toLowerCase(p.group(2).charAt(0));
-            total += v * (u == 'h' ? 3600_000L : u == 'm' ? 60_000L : 1000L);
+        if (parsed) {
+            java.util.regex.Matcher p = PART.matcher(m.group(1));
+            while (p.find()) {
+                long v = Long.parseLong(p.group(1));
+                char u = Character.toLowerCase(p.group(2).charAt(0));
+                total += v * (u == 'h' ? 3600_000L : u == 'm' ? 60_000L : 1000L);
+            }
         }
+        if (total <= 0 && cache != null) total = cache[1];
         if (total <= 0) return;
-        int hh = Integer.parseInt(m.group(2)), mm = Integer.parseInt(m.group(3));
-        if (m.group(4) != null) hh = hh % 12 + (m.group(4).equalsIgnoreCase("pm") ? 12 : 0);
         long now = System.currentTimeMillis();
-        long end = n.when > 0 ? n.when + total : 0;
-        java.util.Calendar c = java.util.Calendar.getInstance();
-        if (end > 0) {
-            c.setTimeInMillis(end);
-            if (c.get(java.util.Calendar.HOUR_OF_DAY) != hh || c.get(java.util.Calendar.MINUTE) != mm) end = 0; // paused or restarted: use the ring time instead
+        long posted = sbn.getPostTime();
+        boolean paused = resumeAction(n);
+        if (paused) {
+            long left;
+            if (cache != null && cache[2] >= 0) left = cache[2];            // already frozen: stays frozen
+            else if (cache != null) left = Math.max(0, cache[0] - posted);  // frozen at the time of the pause
+            else left = Math.max(0, ringEnd(parsed ? m : null, n, total, now) - posted);
+            TIMERS.put(sbn.getKey(), new long[]{0, total, left});
+            it.timerPaused = true;
+            it.timerLeft = Math.min(left, total);
+            it.timerTotal = total;
+            return;
         }
-        if (end == 0) {
-            c.setTimeInMillis(now);
-            c.set(java.util.Calendar.HOUR_OF_DAY, hh);
-            c.set(java.util.Calendar.MINUTE, mm);
-            c.set(java.util.Calendar.SECOND, 0);
-            c.set(java.util.Calendar.MILLISECOND, 0);
-            end = c.getTimeInMillis();
-            if (end < now - 60_000) end += 24L * 3600_000;
+        long end = 0;
+        if (cache != null && cache[2] >= 0) {                                // just resumed: it rings "left" from now
+            long cand = posted + cache[2];
+            if (!parsed || sameMinute(cand, m)) end = cand;
         }
-        if (end <= now) return; // already rang
+        if (end == 0) end = ringEnd(parsed ? m : null, n, total, now);
+        if (end == 0 && cache != null && cache[0] > 0) end = cache[0];
+        if (end <= now) { TIMERS.remove(sbn.getKey()); return; }             // already rang
+        TIMERS.put(sbn.getKey(), new long[]{end, total, -1});
         it.timerEnd = end;
         it.timerTotal = Math.max(total, end - now);
         it.chrono = end;
         it.countDown = true;
+    }
+
+    private static boolean sameMinute(long ms, java.util.regex.Matcher m) {
+        int[] hm = ringHm(m);
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(ms);
+        return c.get(java.util.Calendar.HOUR_OF_DAY) == hm[0] && c.get(java.util.Calendar.MINUTE) == hm[1];
+    }
+
+    private static int[] ringHm(java.util.regex.Matcher m) {
+        int hh = Integer.parseInt(m.group(2)), mm = Integer.parseInt(m.group(3));
+        if (m.group(4) != null) hh = hh % 12 + (m.group(4).equalsIgnoreCase("pm") ? 12 : 0);
+        return new int[]{hh, mm};
+    }
+
+    /** When it rings: post time plus its length if that agrees with the ring time shown, else the ring time itself. */
+    private static long ringEnd(java.util.regex.Matcher m, Notification n, long total, long now) {
+        long end = n.when > 0 ? n.when + total : 0;
+        if (m == null) return end;
+        if (end > 0 && sameMinute(end, m)) return end;
+        int[] hm = ringHm(m);
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(now);
+        c.set(java.util.Calendar.HOUR_OF_DAY, hm[0]);
+        c.set(java.util.Calendar.MINUTE, hm[1]);
+        c.set(java.util.Calendar.SECOND, 0);
+        c.set(java.util.Calendar.MILLISECOND, 0);
+        long e = c.getTimeInMillis();
+        return e < now - 60_000 ? e + 24L * 3600_000 : e;
     }
 
     private static String samsungText(android.os.Bundle x, String... keys) {
@@ -232,7 +287,7 @@ public class MediaNotificationListener extends NotificationListenerService {
                 }
                 it.max = n.extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0);
                 it.progress = n.extras.getInt(Notification.EXTRA_PROGRESS, 0);
-                if (samsungLive(n)) samsungTimer(it, n);
+                if (samsungLive(n)) samsungTimer(it, n, sbn);
                 android.graphics.drawable.Icon ic = n.getSmallIcon();
                 Drawable d = ic == null ? null : ic.loadDrawable(c);
                 it.icon = d == null ? null : d.mutate();

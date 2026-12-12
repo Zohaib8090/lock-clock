@@ -84,6 +84,13 @@ public class LiveCard extends LinearLayout {
             col.addView(t);
         }
         android.widget.Chronometer ch = null;
+        if (it.timerPaused) { // frozen: no counting, the bar stays where it stopped
+            long sec = it.timerLeft / 1000;
+            String left = sec >= 3600 ? String.format(java.util.Locale.US, "%d:%02d:%02d", sec / 3600, sec / 60 % 60, sec % 60)
+                    : String.format(java.util.Locale.US, "%02d:%02d", sec / 60, sec % 60);
+            TextView pt = Ui.text(c, "Paused \u00b7 " + left + " left", 13, Ui.ACCENT, false);
+            col.addView(pt);
+        }
         if (it.chrono > 0) { // how long the chat or ride has been running, or the time left
             ch = new android.widget.Chronometer(c);
             long now = System.currentTimeMillis(), real = android.os.SystemClock.elapsedRealtime();
@@ -94,9 +101,12 @@ public class LiveCard extends LinearLayout {
             ch.start();
             col.addView(ch);
         }
-        if (it.max > 0 || it.timerTotal > 0) {
+        if (it.max > 0 || it.timerTotal > 0 || it.timerPaused) {
             final ProgressBar pb = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
-            if (it.timerTotal > 0) { // a running timer: the bar fills as the time runs out
+            if (it.timerPaused && it.timerTotal > 0) {
+                pb.setMax(1000);
+                pb.setProgress((int) (1000L * (it.timerTotal - it.timerLeft) / it.timerTotal));
+            } else if (it.timerTotal > 0) { // a running timer: the bar fills as the time runs out
                 pb.setMax(1000);
                 final MediaNotificationListener.Live t = it;
                 final Runnable fill = () -> {
