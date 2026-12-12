@@ -46,7 +46,7 @@ public class MediaNotificationListener extends NotificationListenerService {
     /** One ongoing notification, for the live card. */
     static final class Live {
         Drawable icon;
-        String app = "", title = "", text = "";
+        String key = "", app = "", title = "", text = "";
         int progress, max;
         long when;
         /** Shows a running timer from this time (ms since epoch), counting up, or down to it. */
@@ -58,10 +58,41 @@ public class MediaNotificationListener extends NotificationListenerService {
      * Ongoing notifications worth showing: navigation, a ride, a timer, a running chat and so on.
      * Music (the player shows it), our own, and the silent "app is running" ones are left out.
      */
+    /** A notification that keeps changing: a running timer, a progress bar, navigation, a call, a stopwatch. */
+    private static boolean updatesLive(Notification n) {
+        android.os.Bundle x = n.extras;
+        if (x.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.when > 0) return true;
+        if (x.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0 || x.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)) return true;
+        if (x.getBoolean("android.requestPromotedOngoing")) return true; // Android 16 live updates
+        String cat = n.category;
+        return "navigation".equals(cat) || "progress".equals(cat) || "stopwatch".equals(cat) || Notification.CATEGORY_CALL.equals(cat);
+    }
+
+    /** Apps that currently have an ongoing notification, as {package, label}, for the hide list. */
+    static List<String[]> ongoingApps(Context c) {
+        List<String[]> out = new ArrayList<>();
+        MediaNotificationListener l = instance;
+        if (l == null) return out;
+        try {
+            StatusBarNotification[] all = l.getActiveNotifications();
+            Set<String> seen = new HashSet<>();
+            android.content.pm.PackageManager pm = c.getPackageManager();
+            if (all != null) for (StatusBarNotification sbn : all) {
+                if (!sbn.isOngoing() || sbn.getPackageName().equals(c.getPackageName()) || !seen.add(sbn.getPackageName())) continue;
+                String label = sbn.getPackageName();
+                try { label = pm.getApplicationLabel(pm.getApplicationInfo(sbn.getPackageName(), 0)).toString(); } catch (Exception ignored) {}
+                out.add(new String[]{sbn.getPackageName(), label});
+            }
+        } catch (RuntimeException ignored) {
+        }
+        return out;
+    }
+
     private boolean liveWorthy(StatusBarNotification sbn) {
         if (sbn == null || !sbn.isOngoing() || sbn.getPackageName().equals(getPackageName())) return false;
         Notification n = sbn.getNotification();
         if (Notification.CATEGORY_TRANSPORT.equals(n.category)) return false;
+        if (!updatesLive(n) || Prefs.liveHidden(this, sbn.getPackageName())) return false; // static ones stay out
         // Anything with a media session (music, and apps like Maps or a ride app that register one)
         // already shows in the player; listing it again here would put it twice on the screen.
         String tpl = n.extras.getString(Notification.EXTRA_TEMPLATE);
@@ -75,7 +106,7 @@ public class MediaNotificationListener extends NotificationListenerService {
         return true;
     }
 
-    /** Up to two live notifications, newest first. Empty without notification access. */
+    /** Live notifications, newest first. Empty without notification access. */
     static List<Live> live(Context c) {
         List<Live> out = new ArrayList<>();
         MediaNotificationListener l = instance;
@@ -86,10 +117,11 @@ public class MediaNotificationListener extends NotificationListenerService {
             java.util.Arrays.sort(all, (a, b) -> Long.compare(b.getPostTime(), a.getPostTime()));
             android.content.pm.PackageManager pm = c.getPackageManager();
             for (StatusBarNotification sbn : all) {
-                if (out.size() >= 2) break;
+                if (out.size() >= 8) break;
                 if (!l.liveWorthy(sbn)) continue;
                 Notification n = sbn.getNotification();
                 Live it = new Live();
+                it.key = sbn.getKey();
                 CharSequence t = n.extras.getCharSequence(Notification.EXTRA_TITLE);
                 CharSequence x = n.extras.getCharSequence(Notification.EXTRA_TEXT);
                 it.title = t == null ? "" : t.toString().trim();

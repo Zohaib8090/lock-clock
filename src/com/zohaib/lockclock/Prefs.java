@@ -73,6 +73,7 @@ final class Prefs {
     static final String W_CODE = "wCode";
     static final String W_AT = "wAt";
     private static final String HIDDEN = "musicHidden";
+    private static final String LIVE_HIDDEN = "liveHidden";
     private static final String SEEN = "musicSeen";
 
     private Prefs() {}
@@ -155,6 +156,17 @@ final class Prefs {
         java.util.List<String> out = new java.util.ArrayList<>();
         for (String l : p(c).getString(key, "").split("\n")) if (!l.isEmpty()) out.add(l);
         return out;
+    }
+
+    /** Apps the user keeps out of the live notifications card, as package names. */
+    static java.util.List<String> liveHiddenList(Context c) { return lines(c, LIVE_HIDDEN); }
+    static boolean liveHidden(Context c, String pkg) { return lines(c, LIVE_HIDDEN).contains(pkg); }
+
+    static void setLiveHidden(Context c, String pkg, boolean hidden) {
+        java.util.List<String> l = lines(c, LIVE_HIDDEN);
+        l.remove(pkg);
+        if (hidden) l.add(pkg);
+        p(c).edit().putString(LIVE_HIDDEN, android.text.TextUtils.join("\n", l)).apply();
     }
 
     /** Player buttons (custom actions) the user turned off, as "package|action". */

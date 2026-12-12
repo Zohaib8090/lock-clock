@@ -9,8 +9,9 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 - Next calendar event under the clock, for example "Meeting at 14:00" (asks for the calendar permission)
 - Weather: temperature and a line-drawn icon, for your approximate location (optional, rounded to about 1 km) or a city you type, in °C or °F (Open-Meteo)
 - Double-tap to wake: tap the clock twice to go to the lock screen at normal brightness
-- Live notifications: ongoing notifications (navigation, a ride, a timer, a running chat) show in a
-  card above the player; can be turned off
+- Live notifications: notifications that keep changing (navigation, a call, a ride, a timer, a
+  progress bar) show in the player's spot, one at a time, swipe or tap to go to the next; fixed
+  ongoing ones are left out, and apps can be hidden; can be turned off
 - Backup: export every setting to a JSON file and import it on a fresh install (the Show on lock
   switch and home-screen widgets are not included)
 

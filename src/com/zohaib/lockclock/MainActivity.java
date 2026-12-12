@@ -310,6 +310,29 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Lets the user switch individual apps off for the live card; lists apps with an ongoing notification now, plus ones already hidden. */
+    private void chooseHiddenLiveApps() {
+        final java.util.List<String[]> apps = MediaNotificationListener.ongoingApps(this);
+        java.util.Set<String> have = new java.util.HashSet<>();
+        for (String[] a : apps) have.add(a[0]);
+        for (String p : Prefs.liveHiddenList(this)) if (have.add(p)) apps.add(new String[]{p, p});
+        if (apps.isEmpty()) {
+            android.widget.Toast.makeText(this, "No ongoing notifications right now, or notification access is off", android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
+        String[] names = new String[apps.size()];
+        boolean[] checked = new boolean[apps.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = apps.get(i)[1];
+            checked[i] = Prefs.liveHidden(this, apps.get(i)[0]);
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Hide from live notifications")
+                .setMultiChoiceItems(names, checked, (d, which, on) -> Prefs.setLiveHidden(this, apps.get(which)[0], on))
+                .setPositiveButton("Done", null)
+                .show();
+    }
+
     private static final int REQ_EXPORT = 10, REQ_IMPORT = 11;
 
     private void backupCard() {
@@ -374,6 +397,12 @@ public class MainActivity extends Activity {
         liveSw.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.LIVE_NOTIFS, on).apply());
         card.addView(Ui.text(this, "Ongoing notifications such as navigation, a ride you ordered, a timer or a running chat appear in a card above the player. Music stays in the player.",
                 12, Ui.MUTED, false));
+
+        Button hide = Ui.pill(this, "Hide apps from live notifications", false);
+        hide.setOnClickListener(v -> chooseHiddenLiveApps());
+        card.addView(hide, Ui.lp(-2, -2, Ui.dp(this, 8)));
+        card.addView(Ui.text(this, "Only notifications that keep changing count as live: a running timer, a progress bar, navigation, a call. A fixed one that just sits there stays out. "
+                + "Swipe sideways, or tap, to move between several.", 12, Ui.MUTED, false), Ui.lp(-1, -2, Ui.dp(this, 6)));
 
         Switch cal = Ui.switchRow(this, card, "Next calendar event", Prefs.calEvent(this));
         cal.setOnCheckedChangeListener((v, on) -> {
