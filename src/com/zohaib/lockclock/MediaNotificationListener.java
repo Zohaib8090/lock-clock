@@ -59,6 +59,10 @@ public class MediaNotificationListener extends NotificationListenerService {
         if (sbn == null || !sbn.isOngoing() || sbn.getPackageName().equals(getPackageName())) return false;
         Notification n = sbn.getNotification();
         if (Notification.CATEGORY_TRANSPORT.equals(n.category)) return false;
+        // Anything with a media session (music, and apps like Maps or a ride app that register one)
+        // already shows in the player; listing it again here would put it twice on the screen.
+        String tpl = n.extras.getString(Notification.EXTRA_TEMPLATE);
+        if (n.extras.containsKey(Notification.EXTRA_MEDIA_SESSION) || (tpl != null && tpl.endsWith("MediaStyle"))) return false;
         try {
             RankingMap rm = getCurrentRanking();
             Ranking r = new Ranking();
