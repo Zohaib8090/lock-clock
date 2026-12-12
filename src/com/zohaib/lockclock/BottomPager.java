@@ -33,6 +33,7 @@ public class BottomPager extends FrameLayout {
     private final int slop;
     private MusicCard music;
     private LiveCard live;
+    private TorchCard torch;
     private FrameLayout musicHolder;
     private LinearLayout dots;
     private int slot;
@@ -75,6 +76,15 @@ public class BottomPager extends FrameLayout {
             musicHolder.addView(m, new FrameLayout.LayoutParams(-1, -2));
             player.addView(musicHolder, new LinearLayout.LayoutParams(-1, -2));
         }
+        torch = new TorchCard(c);
+        torch.setListener(on -> {
+            if (on) { // the flashlight just came on: show it
+                slot = hasMusic() ? 1 : 0;
+                if (page != 0) show(0, true);
+            }
+            refreshSlots();
+        });
+        player.addView(torch, new LinearLayout.LayoutParams(-1, -2));
         player.addView(live, new LinearLayout.LayoutParams(-1, -2));
         dots = new LinearLayout(c);
         dots.setGravity(Gravity.CENTER);
@@ -98,7 +108,8 @@ public class BottomPager extends FrameLayout {
     }
 
     private boolean hasMusic() { return music != null && music.getVisibility() == VISIBLE; }
-    private int slotCount() { return (hasMusic() ? 1 : 0) + liveItems.size(); }
+    private boolean hasTorch() { return torch != null && torch.isOn(); }
+    private int slotCount() { return (hasMusic() ? 1 : 0) + (hasTorch() ? 1 : 0) + liveItems.size(); }
 
     /** Shows the player or the live item the current slot points at, and redraws the dots. */
     private void refreshSlots() {
@@ -106,9 +117,13 @@ public class BottomPager extends FrameLayout {
         boolean m = hasMusic();
         int n = slotCount();
         if (slot >= n) slot = 0;
+        boolean t = hasTorch();
         boolean onMusic = m && slot == 0;
+        boolean onTorch = t && slot == (m ? 1 : 0);
+        int liveIdx = slot - (m ? 1 : 0) - (t ? 1 : 0);
         if (musicHolder != null) musicHolder.setVisibility(onMusic || !m ? VISIBLE : GONE);
-        live.setItem(onMusic || liveItems.isEmpty() ? null : liveItems.get(slot - (m ? 1 : 0)));
+        torch.setVisibility(onTorch ? VISIBLE : GONE);
+        live.setItem(onMusic || onTorch || liveIdx < 0 || liveIdx >= liveItems.size() ? null : liveItems.get(liveIdx));
         dots.removeAllViews();
         dots.setVisibility(n > 1 ? VISIBLE : GONE);
         Context c = getContext();
