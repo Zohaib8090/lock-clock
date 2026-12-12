@@ -4,6 +4,8 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.2] - 2026-12-12
+
 ### Added
 - Notification icons: a row of small icons, one per app with a notification waiting, under the clock
 - Next calendar event under the clock, for example "Meeting at 14:00" (asks for the calendar permission)
@@ -16,6 +18,7 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 - Next alarm: the time of the next alarm under the clock, with a small alarm icon
 - Lift to peek: pick the phone up while the screen is off and the clock shows (not in a pocket or face down)
 - Automatic dimming: the clock gets dimmer in a dark room (light sensor), or at night without one; strength is adjustable
+- Timers and stopwatches from One UI (Samsung Clock) show as live cards, with a countdown, a progress bar that freezes while paused, and Pause and Cancel buttons
 - Live cards: the notification's own buttons (Mute, Hang up...) appear when you tap the card
 - Touch-safe margin around the player and live area, so stray taps do not close the clock
 - Backup: export every setting to a JSON file and import it on a fresh install (the Show on lock

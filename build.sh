@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 VERSION="$(tr -d ' \n' < VERSION)"
 IFS=. read -r V_MAJOR V_MINOR V_PATCH <<< "$VERSION"
+V_PATCH="${V_PATCH:-0}"
 CODE=$((V_MAJOR * 10000 + V_MINOR * 100 + V_PATCH))
 KEYSTORE="${KEYSTORE:-debug.keystore}"
 SDK="${ANDROID_SDK:-${ANDROID_HOME:-$(cd ../android-sdk && pwd)}}"
