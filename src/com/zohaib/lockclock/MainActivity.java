@@ -73,6 +73,7 @@ public class MainActivity extends Activity {
         behaviorCard();
         effectsCard();
         infoCard();
+        backupCard();
 
         Button preview = Ui.pill(this, "Preview now", false);
         preview.setOnClickListener(v -> startActivity(new Intent(this, ClockActivity.class)));
@@ -301,6 +302,56 @@ public class MainActivity extends Activity {
             boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
             Prefs.p(this).edit().putBoolean(Prefs.CAL_EVENT, ok).apply();
             build();
+        }
+    }
+
+    private static final int REQ_EXPORT = 10, REQ_IMPORT = 11;
+
+    private void backupCard() {
+        box.addView(Ui.label(this, "BACKUP"), Ui.lp(-1, -2, Ui.dp(this, 22)));
+        LinearLayout card = Ui.card(this);
+        card.setPadding(Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 16));
+        card.addView(Ui.text(this, "Save every setting (style, colours, size, effects, cities and so on) to a file, and load it again on a fresh install. "
+                + "Not included: the Show on lock switch, and your home-screen widgets, which are tied to this install.", 12, Ui.MUTED, false));
+        LinearLayout row = Ui.row(this);
+        Button exp = Ui.pill(this, "Export", true);
+        exp.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+                .putExtra(Intent.EXTRA_TITLE, "lock-clock-settings.json"), REQ_EXPORT));
+        Button imp = Ui.pill(this, "Import", false);
+        imp.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), REQ_IMPORT));
+        row.addView(exp);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.leftMargin = Ui.dp(this, 8);
+        row.addView(imp, lp);
+        card.addView(row, Ui.lp(-2, -2, Ui.dp(this, 12)));
+        box.addView(card, Ui.lp(-1, -2, Ui.dp(this, 10)));
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        android.net.Uri uri = data.getData();
+        try {
+            if (code == REQ_EXPORT) {
+                int n;
+                try (java.io.OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                    n = SettingsBackup.export(this, out);
+                }
+                android.widget.Toast.makeText(this, "Saved " + n + " settings", android.widget.Toast.LENGTH_SHORT).show();
+            } else if (code == REQ_IMPORT) {
+                int n;
+                try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                    n = SettingsBackup.importFrom(this, in);
+                }
+                android.widget.Toast.makeText(this, "Loaded " + n + " settings", android.widget.Toast.LENGTH_SHORT).show();
+                build();
+            }
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, code == REQ_IMPORT ? "That is not a Lock Clock settings file" : "Could not save the file",
+                    android.widget.Toast.LENGTH_LONG).show();
         }
     }
 

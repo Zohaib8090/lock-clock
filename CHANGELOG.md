@@ -9,6 +9,8 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 - Next calendar event under the clock, for example "Meeting at 14:00" (asks for the calendar permission)
 - Weather: temperature and a line-drawn icon for a city you choose, in °C or °F (Open-Meteo)
 - Double-tap to wake: tap the clock twice to go to the lock screen at normal brightness
+- Backup: export every setting to a JSON file and import it on a fresh install (the Show on lock
+  switch and home-screen widgets are not included)
 
 ## [1.0.1] - 2026-11-04
 
