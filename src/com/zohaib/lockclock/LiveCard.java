@@ -83,8 +83,9 @@ public class LiveCard extends LinearLayout {
             t.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(t);
         }
+        android.widget.Chronometer ch = null;
         if (it.chrono > 0) { // how long the chat or ride has been running, or the time left
-            android.widget.Chronometer ch = new android.widget.Chronometer(c);
+            ch = new android.widget.Chronometer(c);
             long now = System.currentTimeMillis(), real = android.os.SystemClock.elapsedRealtime();
             ch.setCountDown(it.countDown);
             ch.setBase(it.countDown ? real + (it.chrono - now) : real - (now - it.chrono));
@@ -93,10 +94,21 @@ public class LiveCard extends LinearLayout {
             ch.start();
             col.addView(ch);
         }
-        if (it.max > 0) {
-            ProgressBar pb = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
-            pb.setMax(it.max);
-            pb.setProgress(Math.min(it.max, it.progress));
+        if (it.max > 0 || it.timerTotal > 0) {
+            final ProgressBar pb = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+            if (it.timerTotal > 0) { // a running timer: the bar fills as the time runs out
+                pb.setMax(1000);
+                final MediaNotificationListener.Live t = it;
+                final Runnable fill = () -> {
+                    long left = Math.max(0, t.timerEnd - System.currentTimeMillis());
+                    pb.setProgress((int) (1000L * (t.timerTotal - left) / t.timerTotal));
+                };
+                fill.run();
+                if (ch != null) ch.setOnChronometerTickListener(x -> fill.run());
+            } else {
+                pb.setMax(it.max);
+                pb.setProgress(Math.min(it.max, it.progress));
+            }
             pb.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.ACCENT));
             pb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Ui.LINE));
             col.addView(pb, Ui.lp(-1, Ui.dp(c, 4), Ui.dp(c, 6)));

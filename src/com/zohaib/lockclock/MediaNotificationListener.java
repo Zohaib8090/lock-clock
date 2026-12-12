@@ -52,6 +52,8 @@ public class MediaNotificationListener extends NotificationListenerService {
         /** Shows a running timer from this time (ms since epoch), counting up, or down to it. */
         long chrono;
         boolean countDown;
+        /** A running timer: when it rings (ms since epoch) and its full length; 0 if not known. */
+        long timerEnd, timerTotal;
         /** The notification's own buttons (Hang up, Mute...). Reply-with-text buttons are left out. */
         List<Action> actions = new ArrayList<>();
     }
@@ -90,6 +92,51 @@ public class MediaNotificationListener extends NotificationListenerService {
         // Only items that run a clock of their own (timer, stopwatch) count.
         for (String k : n.extras.keySet()) if (k.startsWith("android.ongoingActivityNoti.chronometer")) return true;
         return false;
+    }
+
+    private static final java.util.regex.Pattern RING = java.util.regex.Pattern.compile("^(.*?)\\s*/\\s*(\\d{1,2}):(\\d{2})\\s*([AaPp][Mm])?\\s*$");
+    private static final java.util.regex.Pattern PART = java.util.regex.Pattern.compile("(\\d+)\\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes|s|sec|secs|second|seconds)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /**
+     * Samsung Clock's timer says "1 m / 06:37": its full length, then the time it rings. From those
+     * (and the time the notification was posted, which is when the timer started) work out when it
+     * rings and how long it is, so the card can count down and fill a progress bar.
+     */
+    private static void samsungTimer(Live it, Notification n) {
+        String t = samsungText(n.extras, "android.ongoingActivityNoti.secondaryInfo");
+        java.util.regex.Matcher m = RING.matcher(t);
+        if (!m.matches()) return;
+        long total = 0;
+        java.util.regex.Matcher p = PART.matcher(m.group(1));
+        while (p.find()) {
+            long v = Long.parseLong(p.group(1));
+            char u = Character.toLowerCase(p.group(2).charAt(0));
+            total += v * (u == 'h' ? 3600_000L : u == 'm' ? 60_000L : 1000L);
+        }
+        if (total <= 0) return;
+        int hh = Integer.parseInt(m.group(2)), mm = Integer.parseInt(m.group(3));
+        if (m.group(4) != null) hh = hh % 12 + (m.group(4).equalsIgnoreCase("pm") ? 12 : 0);
+        long now = System.currentTimeMillis();
+        long end = n.when > 0 ? n.when + total : 0;
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        if (end > 0) {
+            c.setTimeInMillis(end);
+            if (c.get(java.util.Calendar.HOUR_OF_DAY) != hh || c.get(java.util.Calendar.MINUTE) != mm) end = 0; // paused or restarted: use the ring time instead
+        }
+        if (end == 0) {
+            c.setTimeInMillis(now);
+            c.set(java.util.Calendar.HOUR_OF_DAY, hh);
+            c.set(java.util.Calendar.MINUTE, mm);
+            c.set(java.util.Calendar.SECOND, 0);
+            c.set(java.util.Calendar.MILLISECOND, 0);
+            end = c.getTimeInMillis();
+            if (end < now - 60_000) end += 24L * 3600_000;
+        }
+        if (end <= now) return; // already rang
+        it.timerEnd = end;
+        it.timerTotal = Math.max(total, end - now);
+        it.chrono = end;
+        it.countDown = true;
     }
 
     private static String samsungText(android.os.Bundle x, String... keys) {
@@ -185,6 +232,7 @@ public class MediaNotificationListener extends NotificationListenerService {
                 }
                 it.max = n.extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0);
                 it.progress = n.extras.getInt(Notification.EXTRA_PROGRESS, 0);
+                if (samsungLive(n)) samsungTimer(it, n);
                 android.graphics.drawable.Icon ic = n.getSmallIcon();
                 Drawable d = ic == null ? null : ic.loadDrawable(c);
                 it.icon = d == null ? null : d.mutate();
