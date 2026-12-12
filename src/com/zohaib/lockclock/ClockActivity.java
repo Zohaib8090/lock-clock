@@ -80,6 +80,25 @@ public class ClockActivity extends Activity {
 
     private boolean pocketed, touched, effectActive, held;
     private long lastMotion;
+    private SensorManager lightSensors;
+    private boolean dark;
+    private float lux = -1;
+    private final SensorEventListener light = new SensorEventListener() {
+        @Override public void onSensorChanged(SensorEvent e) {
+            lux = e.values[0];
+            boolean d = dark ? lux < 25f : lux < 8f; // a gap between the two, so it does not flicker
+            if (d != dark) { dark = d; applyBrightness(); }
+        }
+        @Override public void onAccuracyChanged(Sensor s, int a) {}
+    };
+
+    /** Dark room (light sensor), or night time when the phone has no light sensor. */
+    private boolean isDark() {
+        if (!Prefs.autoDim(this)) return false;
+        if (lux >= 0) return dark;
+        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        return lightSensors != null && lightSensors.getDefaultSensor(Sensor.TYPE_LIGHT) == null && (h >= 23 || h < 6);
+    }
     private float lastMag;
 
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
@@ -295,6 +314,7 @@ public class ClockActivity extends Activity {
     /** Weather, next calendar event and notification icons under the clock. */
     private void refreshInfo() {
         refreshNotifIcons();
+        info.setAlarm(NextAlarm.find(this));
         if (Prefs.weather(this)) {
             showWeather();
             WeatherInfo.refresh(this, this::showWeather);
@@ -362,6 +382,10 @@ public class ClockActivity extends Activity {
         } else if (held && Prefs.hold(this)) {
             b = Math.min(1f, b + boost / 100f);
             level = Math.max(0, level - boost * 2);
+        } else if (isDark()) { // dark room: dimmer panel and stronger Extra Dim
+            int amt = Prefs.autoDimAmount(this);
+            b = Math.max(0.004f, b * (1f - amt * 0.9f / 100f));
+            level = Math.min(100, level + amt / 2);
         }
         setBrightness(b);
         if (Prefs.extraDim(this) && !pocketed) ExtraDim.apply(this, level);
@@ -489,6 +513,12 @@ public class ClockActivity extends Activity {
         super.onStart();
         try { WidgetStore.host(this).startListening(); } catch (RuntimeException ignored) {}
         if (music != null) music.start();
+        if (Prefs.autoDim(this)) {
+            lightSensors = getSystemService(SensorManager.class);
+            Sensor ls = lightSensors.getDefaultSensor(Sensor.TYPE_LIGHT);
+            if (ls != null) lightSensors.registerListener(light, ls, SensorManager.SENSOR_DELAY_NORMAL);
+            applyBrightness();
+        }
         if (Prefs.hold(this)) {
             sensors = getSystemService(SensorManager.class);
             Sensor acc = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
@@ -502,6 +532,7 @@ public class ClockActivity extends Activity {
         try { WidgetStore.host(this).stopListening(); } catch (RuntimeException ignored) {}
         if (music != null) music.stop();
         if (sensors != null) sensors.unregisterListener(motion);
+        if (lightSensors != null) lightSensors.unregisterListener(light);
         handler.removeCallbacks(holdCheck);
         ExtraDim.restore(this);
         // Anything that takes the clock off screen (Home, unlock, screen off) ends it.

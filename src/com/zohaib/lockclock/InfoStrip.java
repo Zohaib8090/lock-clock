@@ -28,7 +28,8 @@ public class InfoStrip extends LinearLayout {
     private final int color;
     private final LinearLayout weatherRow, iconRow;
     private final WeatherIcon weatherIcon;
-    private final TextView temp, event;
+    private final TextView temp, event, alarm;
+    private final LinearLayout alarmRow;
 
     public InfoStrip(Context c) {
         super(c);
@@ -53,6 +54,19 @@ public class InfoStrip extends LinearLayout {
         event.setEllipsize(android.text.TextUtils.TruncateAt.END);
         addView(event, Ui.lp(-2, -2, Ui.dp(c, 6)));
 
+        alarmRow = Ui.row(c);
+        alarmRow.setGravity(Gravity.CENTER);
+        ImageView ai = new ImageView(c);
+        ai.setImageResource(R.drawable.ic_alarm);
+        ai.setColorFilter(color, PorterDuff.Mode.SRC_IN);
+        alarmRow.addView(ai, new LayoutParams(Ui.dp(c, 16), Ui.dp(c, 16)));
+        alarm = Ui.text(c, "", 15, color, false);
+        LayoutParams ap = new LayoutParams(-2, -2);
+        ap.leftMargin = Ui.dp(c, 5);
+        alarmRow.addView(alarm, ap);
+        addView(alarmRow, Ui.lp(-2, -2, Ui.dp(c, 6)));
+        alarmRow.setVisibility(GONE);
+
         iconRow = Ui.row(c);
         iconRow.setGravity(Gravity.CENTER);
         addView(iconRow, Ui.lp(-2, -2, Ui.dp(c, 10)));
@@ -72,6 +86,11 @@ public class InfoStrip extends LinearLayout {
     void setEvent(String text) {
         event.setVisibility(text == null ? GONE : VISIBLE);
         if (text != null) event.setText(text);
+    }
+
+    void setAlarm(String text) {
+        alarmRow.setVisibility(text == null ? GONE : VISIBLE);
+        if (text != null) alarm.setText(text);
     }
 
     void setIcons(List<Drawable> icons) {

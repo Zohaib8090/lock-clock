@@ -12,6 +12,10 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 - Live notifications: notifications that keep changing (navigation, a call, a ride, a timer, a
   progress bar) show in the player's spot, one at a time, swipe or tap to go to the next; fixed
   ongoing ones are left out, and apps can be hidden; can be turned off
+- Torch capsule: shows while the torch is on, tap it for a brightness slider and an Off button
+- Next alarm: the time of the next alarm under the clock, with a small alarm icon
+- Lift to peek: pick the phone up while the screen is off and the clock shows (not in a pocket or face down)
+- Automatic dimming: the clock gets dimmer in a dark room (light sensor), or at night without one; strength is adjustable
 - Live cards: the notification's own buttons (Mute, Hang up...) appear when you tap the card
 - Touch-safe margin around the player and live area, so stray taps do not close the clock
 - Backup: export every setting to a JSON file and import it on a fresh install (the Show on lock

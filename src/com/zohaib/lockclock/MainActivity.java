@@ -289,6 +289,15 @@ public class MainActivity extends Activity {
         card.addView(Ui.text(this, "Uses the motion sensor, so it reacts to the phone being picked up or moved, not to eyes.",
                 12, Ui.MUTED, false));
         seek(card, "Brighten by", 5, 40, Prefs.HOLD_AMOUNT, Prefs.holdAmount(this), "%");
+        Switch lift = Ui.switchRow(this, card, "Lift to peek", Prefs.lift(this));
+        lift.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.LIFT, on).apply());
+        card.addView(Ui.text(this, "When the screen is off and you pick the phone up, the clock shows for a moment. It stays off in a pocket or face down. Uses the motion sensor while the screen is off.",
+                12, Ui.MUTED, false));
+        Switch auto = Ui.switchRow(this, card, "Dim automatically in a dark room", Prefs.autoDim(this));
+        auto.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.AUTO_DIM, on).apply());
+        card.addView(Ui.text(this, "Uses the light sensor: in a dark room the clock gets dimmer, then returns when the light does. Phones without a light sensor dim at night instead (23:00 to 06:00).",
+                12, Ui.MUTED, false));
+        seek(card, "Dimming strength", 10, 100, Prefs.AUTO_DIM_AMOUNT, Prefs.autoDimAmount(this), "%");
         Switch touch = Ui.switchRow(this, card, "Brighten when I touch the player or widgets", Prefs.touchBright(this));
         touch.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.TOUCH_BRIGHT, on).apply());
         card.addView(Ui.text(this, "Off: touching the clock screen keeps it awake but does not make it brighter.",
@@ -418,6 +427,11 @@ public class MainActivity extends Activity {
             }
         });
         card.addView(Ui.text(this, "For example \"Meeting at 14:00\", for the next event in the coming 24 hours. Read on the phone only.",
+                12, Ui.MUTED, false));
+
+        Switch alarmSw = Ui.switchRow(this, card, "Next alarm", Prefs.alarm(this));
+        alarmSw.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.ALARM, on).apply());
+        card.addView(Ui.text(this, "Shows the time of the next alarm you have set, with a small alarm icon.",
                 12, Ui.MUTED, false));
 
         Switch weather = Ui.switchRow(this, card, "Weather", Prefs.weather(this));

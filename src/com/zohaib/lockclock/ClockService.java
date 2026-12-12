@@ -100,6 +100,7 @@ public class ClockService extends Service {
             if (Intent.ACTION_SCREEN_OFF.equals(a)) {
                 screenLocked = true;
                 if (Prefs.pocket(c)) startProximity();
+                startLift();
                 if (clockShowing) {
                     // The screen went off while the clock was up (power button or the system
                     // timeout): this is the end of the clock, not a new lock.
@@ -119,6 +120,7 @@ public class ClockService extends Service {
             } else if (Intent.ACTION_USER_PRESENT.equals(a)) {
                 screenLocked = false;
                 pendingLaunch = false;
+                stopLift();
                 stopProximity();
                 if (clockShowing) dismiss(c);
             } else if (Intent.ACTION_POWER_CONNECTED.equals(a)) {
@@ -172,6 +174,64 @@ public class ClockService extends Service {
         if (callActive) return;
         if (!force && c.getSystemService(PowerManager.class).isInteractive()) return; // phone in use
         launchClock(c, type, ms, force);
+    }
+
+    // Lift to peek: while the screen is off, a still phone that is picked up and tilted shows the clock.
+    private boolean liftOn;
+    private Sensor accel;
+    private long stillSince, lastLift, burstAt;
+    private float[] restG;
+    private final SensorEventListener liftListener = new SensorEventListener() {
+        private float[] last;
+        @Override
+        public void onSensorChanged(SensorEvent e) {
+            long now = SystemClock.uptimeMillis();
+            float[] v = {e.values[0], e.values[1], e.values[2]};
+            if (last != null) {
+                float d = Math.abs(v[0] - last[0]) + Math.abs(v[1] - last[1]) + Math.abs(v[2] - last[2]);
+                if (d > 1.2f) { // moving
+                    if (burstAt == 0) burstAt = now;
+                    if (restG != null && now - burstAt > 350) {
+                        // enough movement; is it a pick-up (orientation changed a lot from rest)?
+                        float dot = restG[0] * v[0] + restG[1] * v[1] + restG[2] * v[2];
+                        float n1 = (float) Math.sqrt(restG[0] * restG[0] + restG[1] * restG[1] + restG[2] * restG[2]);
+                        float n2 = (float) Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+                        double deg = Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, dot / Math.max(0.1f, n1 * n2)))));
+                        if (deg > 25 && now - lastLift > 10_000) onLift();
+                    }
+                } else {
+                    if (now - burstAt > 1500) burstAt = 0;
+                    if (burstAt == 0) restG = v; // the rest orientation follows the phone while it is still
+                }
+            }
+            last = v;
+        }
+        @Override public void onAccuracyChanged(Sensor s, int a) {}
+    };
+
+    private void onLift() {
+        lastLift = SystemClock.uptimeMillis();
+        burstAt = 0;
+        if (!screenLocked || callActive || clockShowing || near || !Prefs.showNow(this)
+                || getSystemService(PowerManager.class).isInteractive()) return;
+        launchClock(this);
+    }
+
+    private void startLift() {
+        if (liftOn || !Prefs.lift(this)) return;
+        sensors = getSystemService(SensorManager.class);
+        accel = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        if (accel == null) return;
+        burstAt = 0;
+        restG = null;
+        liftOn = sensors.registerListener(liftListener, accel, SensorManager.SENSOR_DELAY_NORMAL);
+        startProximity(); // so a phone covered in a pocket or face down does not light up
+    }
+
+    private void stopLift() {
+        if (!liftOn) return;
+        sensors.unregisterListener(liftListener);
+        liftOn = false;
     }
 
     private void startProximity() {
@@ -283,6 +343,7 @@ public class ClockService extends Service {
     @Override
     public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        stopLift();
         stopProximity();
         hideOverlayGlow();
         if (callCallback != null) {

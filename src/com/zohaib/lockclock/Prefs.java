@@ -66,6 +66,10 @@ final class Prefs {
     static final String WEATHER_F = "weatherF";
     static final String WEATHER_LOC = "weatherLoc";
     static final String TOUCH_LOCK = "touchLock";
+    static final String ALARM = "alarm";
+    static final String LIFT = "lift";
+    static final String AUTO_DIM = "autoDim";
+    static final String AUTO_DIM_AMOUNT = "autoDimAmount";
     static final String DOUBLE_TAP = "doubleTap";
     static final String W_LAT = "wLat";
     static final String W_LON = "wLon";
@@ -140,6 +144,12 @@ final class Prefs {
     /** Ongoing notifications (navigation, rides, timers) as a card above the player. */
     static boolean liveNotifs(Context c) { return p(c).getBoolean(LIVE_NOTIFS, true); }
     /** The next calendar event under the clock (needs the calendar permission). */
+    static boolean alarm(Context c) { return p(c).getBoolean(ALARM, true); }
+    /** Wake the clock when the phone is picked up while its screen is off. */
+    static boolean lift(Context c) { return p(c).getBoolean(LIFT, true); }
+    /** Dim by itself in a dark room (light sensor), or at night when the phone has no light sensor. */
+    static boolean autoDim(Context c) { return p(c).getBoolean(AUTO_DIM, true); }
+    static int autoDimAmount(Context c) { return p(c).getInt(AUTO_DIM_AMOUNT, 60); }
     static boolean calEvent(Context c) { return p(c).getBoolean(CAL_EVENT, false); }
     /** Temperature and a weather icon under the clock, for the city in {@link #weatherCity}. */
     static boolean weather(Context c) { return p(c).getBoolean(WEATHER, false); }
