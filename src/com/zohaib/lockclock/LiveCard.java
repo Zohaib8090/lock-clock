@@ -20,26 +20,49 @@ import android.widget.TextView;
 
 /** One live notification (navigation, a ride, a timer, a running chat), drawn like the music card. */
 public class LiveCard extends LinearLayout {
+    private MediaNotificationListener.Live item;
+    private boolean expanded;
+    private String expandedKey = "";
+    private final Runnable collapse = () -> { expanded = false; render(); };
+
     public LiveCard(Context c) {
         super(c);
         setOrientation(VERTICAL);
         setBackground(Ui.shape(c, Ui.SURFACE, 24, Ui.LINE));
         setPadding(Ui.dp(c, 16), Ui.dp(c, 6), Ui.dp(c, 16), Ui.dp(c, 6));
         setVisibility(GONE);
+        // The action buttons (Mute, Hang up...) stay hidden until the card is tapped; tap again or wait to hide them.
+        setOnClickListener(v -> {
+            if (item == null || item.actions.isEmpty()) return;
+            expanded = !expanded;
+            expandedKey = item.key;
+            removeCallbacks(collapse);
+            if (expanded) postDelayed(collapse, 8000);
+            render();
+        });
     }
 
     /** Shows this notification, or hides the card when null. */
     void setItem(MediaNotificationListener.Live it) {
+        item = it;
+        if (it == null || !it.key.equals(expandedKey)) { // another notification: buttons hidden again
+            expanded = false;
+            removeCallbacks(collapse);
+        }
+        render();
+    }
+
+    private void render() {
         removeAllViews();
-        if (it == null) {
+        if (item == null) {
             setVisibility(GONE);
             return;
         }
         setVisibility(VISIBLE);
-        addView(row(getContext(), it), new LayoutParams(-1, -2));
+        addView(row(getContext(), item, expanded), new LayoutParams(-1, -2));
     }
 
-    private LinearLayout row(Context c, MediaNotificationListener.Live it) {
+    private LinearLayout row(Context c, MediaNotificationListener.Live it, boolean showButtons) {
         LinearLayout row = Ui.row(c);
         row.setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 6));
         ImageView icon = new ImageView(c);
@@ -78,7 +101,7 @@ public class LiveCard extends LinearLayout {
             pb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Ui.LINE));
             col.addView(pb, Ui.lp(-1, Ui.dp(c, 4), Ui.dp(c, 6)));
         }
-        if (!it.actions.isEmpty()) { // the notification's own buttons, e.g. Hang up and Mute
+        if (showButtons && !it.actions.isEmpty()) { // the notification's own buttons, e.g. Hang up and Mute
             LinearLayout buttons = Ui.row(c);
             for (final MediaNotificationListener.Action a : it.actions) {
                 TextView b = Ui.chip(c, a.title, false);

@@ -12,6 +12,8 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 - Live notifications: notifications that keep changing (navigation, a call, a ride, a timer, a
   progress bar) show in the player's spot, one at a time, swipe or tap to go to the next; fixed
   ongoing ones are left out, and apps can be hidden; can be turned off
+- Live cards: the notification's own buttons (Mute, Hang up...) appear when you tap the card
+- Touch-safe margin around the player and live area, so stray taps do not close the clock
 - Backup: export every setting to a JSON file and import it on a fresh install (the Show on lock
   switch and home-screen widgets are not included)
 
