@@ -196,11 +196,16 @@ public class ClockActivity extends Activity {
 
         badge = new ChargingBadge(this);
 
+        // The info strip and widgets share the space between the clock and the bottom area. If they
+        // are too tall they are cut off here, so they can never push the charging info and the
+        // player (the bottom area) off the screen.
+        LinearLayout middle = new LinearLayout(this);
+        middle.setOrientation(LinearLayout.VERTICAL);
+        middle.setClipChildren(true);
         info = new InfoStrip(this);
-        content.addView(info, new LinearLayout.LayoutParams(-1, -2));
-        addWidgets(content, pad);
-        View spacer = new View(this);
-        content.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1f));
+        middle.addView(info, new LinearLayout.LayoutParams(-1, -2));
+        addWidgets(middle, pad);
+        content.addView(middle, new LinearLayout.LayoutParams(-1, 0, 1f));
         // Charging info sits at the bottom, above the player, like One UI's lock screen.
         content.addView(badge, Ui.lp(-1, -2, 0));
         pager = new BottomPager(this);
