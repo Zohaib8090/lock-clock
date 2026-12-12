@@ -52,6 +52,13 @@ public class MediaNotificationListener extends NotificationListenerService {
         /** Shows a running timer from this time (ms since epoch), counting up, or down to it. */
         long chrono;
         boolean countDown;
+        /** The notification's own buttons (Hang up, Mute...). Reply-with-text buttons are left out. */
+        List<Action> actions = new ArrayList<>();
+    }
+
+    static final class Action {
+        String title;
+        android.app.PendingIntent intent;
     }
 
     /**
@@ -64,6 +71,8 @@ public class MediaNotificationListener extends NotificationListenerService {
         if (x.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.when > 0) return true;
         if (x.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0 || x.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE)) return true;
         if (x.getBoolean("android.requestPromotedOngoing")) return true; // Android 16 live updates
+        String tpl = x.getString(Notification.EXTRA_TEMPLATE);
+        if (tpl != null && tpl.endsWith("CallStyle")) return true;
         String cat = n.category;
         return "navigation".equals(cat) || "progress".equals(cat) || "stopwatch".equals(cat) || Notification.CATEGORY_CALL.equals(cat);
     }
@@ -135,6 +144,17 @@ public class MediaNotificationListener extends NotificationListenerService {
                 if (n.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER) && n.when > 0) {
                     it.chrono = n.when;
                     it.countDown = n.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN);
+                }
+                if (n.actions != null) {
+                    for (Notification.Action a : n.actions) {
+                        if (it.actions.size() >= 3 || a.actionIntent == null || a.title == null) continue;
+                        android.app.RemoteInput[] ri = a.getRemoteInputs();
+                        if (ri != null && ri.length > 0) continue; // needs typed text: not from here
+                        Action act = new Action();
+                        act.title = a.title.toString();
+                        act.intent = a.actionIntent;
+                        it.actions.add(act);
+                    }
                 }
                 it.max = n.extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0);
                 it.progress = n.extras.getInt(Notification.EXTRA_PROGRESS, 0);

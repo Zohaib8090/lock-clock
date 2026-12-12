@@ -78,6 +78,26 @@ public class LiveCard extends LinearLayout {
             pb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Ui.LINE));
             col.addView(pb, Ui.lp(-1, Ui.dp(c, 4), Ui.dp(c, 6)));
         }
+        if (!it.actions.isEmpty()) { // the notification's own buttons, e.g. Hang up and Mute
+            LinearLayout buttons = Ui.row(c);
+            for (final MediaNotificationListener.Action a : it.actions) {
+                TextView b = Ui.chip(c, a.title, false);
+                b.setSingleLine(true);
+                b.setGravity(android.view.Gravity.CENTER);
+                b.setEllipsize(TextUtils.TruncateAt.END);
+                b.setOnClickListener(v -> {
+                    try {
+                        a.intent.send();
+                    } catch (android.app.PendingIntent.CanceledException e) {
+                        android.widget.Toast.makeText(c, "That button is no longer available", android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                });
+                LayoutParams bp = new LayoutParams(0, -2, 1f);
+                bp.rightMargin = Ui.dp(c, 6);
+                buttons.addView(b, bp);
+            }
+            col.addView(buttons, Ui.lp(-1, -2, Ui.dp(c, 8)));
+        }
         LayoutParams cp = new LayoutParams(0, -2, 1f);
         cp.leftMargin = Ui.dp(c, 12);
         row.addView(col, cp);
