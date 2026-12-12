@@ -78,7 +78,7 @@ public class BottomPager extends FrameLayout {
         }
         torch = new TorchCard(c);
         torch.setListener(on -> {
-            if (on) { // the flashlight just came on: show it
+            if (on) { // the torch just came on: show it
                 slot = hasMusic() ? 1 : 0;
                 if (page != 0) show(0, true);
             }

@@ -16,13 +16,15 @@ import android.hardware.camera2.CameraManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.graphics.PorterDuff;
 import android.view.Gravity;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
 /**
- * The flashlight capsule. It exists while the torch is on, whoever turned it on. Tap it to open a
+ * The torch capsule. It exists while the torch is on, whoever turned it on. Tap it to open a
  * brightness slider (phones with torch strength levels) and a button that turns the torch off.
  */
 public class TorchCard extends LinearLayout {
@@ -32,7 +34,10 @@ public class TorchCard extends LinearLayout {
     private final Handler main = new Handler(Looper.getMainLooper());
     private String camId;
     private int max = 1, level = 1;
-    private boolean on, expanded, registered;
+    private boolean on, expanded, registered, dragging;
+    private TextView sub;
+    private SeekBar bar;
+    private static final int STEPS = 1000; // the slider moves in fine steps; the torch gets the nearest level
     private Listener listener;
     private final Runnable collapse = () -> { expanded = false; render(); };
 
@@ -49,7 +54,7 @@ public class TorchCard extends LinearLayout {
         @Override public void onTorchStrengthLevelChanged(String id, int newLevel) {
             if (!id.equals(camId)) return;
             level = newLevel;
-            if (on && expanded) render();
+            if (on && expanded && !dragging) syncLive();
         }
     };
 
@@ -127,6 +132,20 @@ public class TorchCard extends LinearLayout {
     /** Brightness steps exist only on Android 13+ phones whose torch reports more than one level. */
     private boolean adjustable() { return Build.VERSION.SDK_INT >= 33 && max > 1; }
 
+    /** Updates the percent text and slider in place (a rebuild mid-drag would drop the finger). */
+    private void syncLive() {
+        if (sub != null) sub.setText(subText());
+        if (bar != null && !dragging) bar.setProgress(toProgress(level));
+    }
+
+    private int toProgress(int l) { return max <= 1 ? 0 : Math.round((l - 1) * (float) STEPS / (max - 1)); }
+    private int toLevel(int p) { return 1 + Math.round(p * (float) (max - 1) / STEPS); }
+
+    private String subText() {
+        String t = adjustable() ? "On \u00b7 " + (level * 100 / max) + "%" : "On";
+        return expanded || !adjustable() ? t : t + " \u00b7 tap to adjust";
+    }
+
     private void render() {
         removeAllViews();
         if (!on) {
@@ -137,13 +156,15 @@ public class TorchCard extends LinearLayout {
         Context c = getContext();
         LinearLayout row = Ui.row(c);
         row.setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 6));
-        TextView bolt = Ui.text(c, "☀", 20, Ui.ACCENT, true); // sun symbol as the torch icon
-        row.addView(bolt, new LayoutParams(Ui.dp(c, 26), -2));
+        ImageView icon = new ImageView(c);
+        icon.setImageResource(R.drawable.ic_torch);
+        icon.setColorFilter(Ui.ACCENT, PorterDuff.Mode.SRC_IN);
+        row.addView(icon, new LayoutParams(Ui.dp(c, 24), Ui.dp(c, 24)));
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(VERTICAL);
-        col.addView(Ui.text(c, "Flashlight", 15, Ui.TEXT, true));
-        String sub = adjustable() ? "On · " + (level * 100 / max) + "%" : "On";
-        col.addView(Ui.text(c, expanded || !adjustable() ? sub : sub + " · tap to adjust", 13, Ui.MUTED, false));
+        col.addView(Ui.text(c, "Torch", 15, Ui.TEXT, true));
+        sub = Ui.text(c, subText(), 13, Ui.MUTED, false);
+        col.addView(sub);
         LayoutParams cp = new LayoutParams(0, -2, 1f);
         cp.leftMargin = Ui.dp(c, 10);
         row.addView(col, cp);
@@ -154,20 +175,30 @@ public class TorchCard extends LinearLayout {
             row.addView(off, new LayoutParams(-2, -2));
         }
         addView(row, new LayoutParams(-1, -2));
+        bar = null;
         if (expanded && adjustable()) {
-            SeekBar bar = new SeekBar(c);
+            bar = new SeekBar(c);
             Ui.tint(bar);
-            bar.setMax(max - 1);
-            bar.setProgress(level - 1);
+            bar.setMax(STEPS);
+            bar.setProgress(toProgress(level));
             bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override public void onProgressChanged(SeekBar s, int p, boolean user) {
                     if (!user) return;
-                    setLevel(p + 1);
+                    int l = Math.max(1, Math.min(max, toLevel(p)));
+                    if (l != level) {
+                        setLevel(l);
+                        sub.setText(subText());
+                    }
+                }
+                @Override public void onStartTrackingTouch(SeekBar s) {
+                    dragging = true;
                     main.removeCallbacks(collapse);
+                    for (android.view.ViewParent v = getParent(); v != null; v = v.getParent()) v.requestDisallowInterceptTouchEvent(true);
+                }
+                @Override public void onStopTrackingTouch(SeekBar s) {
+                    dragging = false;
                     main.postDelayed(collapse, 10000);
                 }
-                @Override public void onStartTrackingTouch(SeekBar s) {}
-                @Override public void onStopTrackingTouch(SeekBar s) {}
             });
             addView(bar, Ui.lp(-1, -2, Ui.dp(c, 2)));
         }
