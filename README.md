@@ -8,7 +8,7 @@ player and a charging display underneath.
 ![Android 11+](https://img.shields.io/badge/Android-11%2B-3DDC84.svg)
 ![No ads, no tracking](https://img.shields.io/badge/ads%20%26%20tracking-none-lightgrey.svg)
 
-Built and tested on a Samsung Galaxy A26 (Android 17, One UI). It should work on other Android 11+
+Version 1.2. Built and tested on a Samsung Galaxy A26 (Android 17, One UI). It should work on other Android 11+
 phones, but that is untested; see [Known limitations](#known-limitations).
 
 ## Download
@@ -43,6 +43,18 @@ The app also tells you by itself when a newer release is out (see [Updates](#upd
 - Charging capsule with percentage, time to full and charger speed
 - Effects for charging, calls and notifications; pocket mode (proximity) and hold-to-brighten
 - Brightness, optional Extra Dim, stay-awake time, schedule and only-while-charging modes
+
+**New in 1.2**, all under the clock and each with its own switch:
+- **Notification icons**: a row of small app icons for notifications waiting
+- **Next calendar event** under the date, such as "Meeting at 14:00"
+- **Weather**: temperature and a line-drawn icon, by approximate location or a city you type (°C or °F)
+- **Next alarm** with a small alarm icon, and a **Next alarm** test chip in Settings that shows a sample
+- **Live cards** in the player's slot: timers and stopwatches (Samsung Clock too, with a countdown and a progress bar that stops while paused), navigation, calls and rides. Swipe up or down to switch between music and live items, tap a card for its buttons (Pause, Mute, Hang up)
+- **Torch capsule**: appears while the torch is on; tap it for a brightness slider and an Off button
+- **Lift to peek**: pick the phone up with the screen off and the clock shows (not in a pocket or face down)
+- **Automatic dimming** in a dark room, with an adjustable strength
+- **Double-tap to wake** and a **touch-safe margin** around the player so stray taps do not close the clock
+- **Settings export and import** to a JSON file
 
 ## Setup
 
