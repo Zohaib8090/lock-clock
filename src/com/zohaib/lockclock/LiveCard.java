@@ -12,98 +12,31 @@ package com.zohaib.lockclock;
 import android.content.Context;
 import android.graphics.PorterDuff;
 import android.text.TextUtils;
-import android.view.GestureDetector;
-import android.view.MotionEvent;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
-import android.view.View;
 
-import java.util.ArrayList;
-import java.util.List;
 
-/**
- * Live notifications (navigation, a ride, a timer, a running chat) in the player's spot. One is
- * shown at a time; swipe sideways, or tap, to go to the next. Dots under it show how many there are.
- */
+/** One live notification (navigation, a ride, a timer, a running chat), drawn like the music card. */
 public class LiveCard extends LinearLayout {
-    private final List<MediaNotificationListener.Live> items = new ArrayList<>();
-    private final LinearLayout body, dots;
-    private final GestureDetector swipes;
-    private int index;
-    private String shownKey = "";
-
     public LiveCard(Context c) {
         super(c);
         setOrientation(VERTICAL);
         setBackground(Ui.shape(c, Ui.SURFACE, 24, Ui.LINE));
-        setPadding(Ui.dp(c, 16), Ui.dp(c, 6), Ui.dp(c, 16), Ui.dp(c, 8));
-        body = new LinearLayout(c);
-        body.setOrientation(VERTICAL);
-        addView(body, new LayoutParams(-1, -2));
-        dots = Ui.row(c);
-        dots.setGravity(android.view.Gravity.CENTER);
-        addView(dots, new LayoutParams(-1, -2));
+        setPadding(Ui.dp(c, 16), Ui.dp(c, 6), Ui.dp(c, 16), Ui.dp(c, 6));
         setVisibility(GONE);
-        final int dist = Ui.dp(c, 40);
-        swipes = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
-            @Override public boolean onDown(MotionEvent e) { return items.size() > 1; }
-            @Override public boolean onSingleTapUp(MotionEvent e) { go(1); return true; }
-            @Override
-            public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
-                if (a == null || Math.abs(vx) < Math.abs(vy) || Math.abs(b.getX() - a.getX()) < dist) return false;
-                go(b.getX() < a.getX() ? 1 : -1);
-                return true;
-            }
-        });
     }
 
-    @Override
-    public boolean onTouchEvent(MotionEvent e) {
-        return swipes.onTouchEvent(e) || super.onTouchEvent(e);
-    }
-
-    private void go(int by) {
-        int n = items.size();
-        if (n < 2) return;
-        index = (index + by + n) % n;
-        shownKey = items.get(index).key;
-        show(by);
-    }
-
-    void setItems(List<MediaNotificationListener.Live> list) {
-        items.clear();
-        if (list != null) items.addAll(list);
-        setVisibility(items.isEmpty() ? GONE : VISIBLE);
-        if (items.isEmpty()) return;
-        index = 0; // stay on the one being looked at, if it is still there
-        for (int i = 0; i < items.size(); i++) if (items.get(i).key.equals(shownKey)) index = i;
-        shownKey = items.get(index).key;
-        show(0);
-    }
-
-    private void show(int dir) {
-        Context c = getContext();
-        body.removeAllViews();
-        dots.removeAllViews();
-        MediaNotificationListener.Live it = items.get(index);
-        body.addView(row(c, it), new LayoutParams(-1, -2));
-        if (dir != 0) { // slide in from the side it was swiped from
-            body.setTranslationX(dir * Ui.dp(c, 60));
-            body.setAlpha(0f);
-            body.animate().translationX(0).alpha(1f).setDuration(180).start();
+    /** Shows this notification, or hides the card when null. */
+    void setItem(MediaNotificationListener.Live it) {
+        removeAllViews();
+        if (it == null) {
+            setVisibility(GONE);
+            return;
         }
-        if (items.size() > 1) {
-            for (int i = 0; i < items.size(); i++) {
-                View d = new View(c);
-                d.setBackground(Ui.shape(c, i == index ? Ui.ACCENT : Ui.LINE, 3, 0));
-                LayoutParams lp = new LayoutParams(Ui.dp(c, i == index ? 14 : 6), Ui.dp(c, 6));
-                lp.leftMargin = Ui.dp(c, 3);
-                lp.rightMargin = Ui.dp(c, 3);
-                dots.addView(d, lp);
-            }
-        }
+        setVisibility(VISIBLE);
+        addView(row(getContext(), it), new LayoutParams(-1, -2));
     }
 
     private LinearLayout row(Context c, MediaNotificationListener.Live it) {

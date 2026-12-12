@@ -10,6 +10,7 @@
 package com.zohaib.lockclock;
 
 import android.content.Context;
+import android.view.GestureDetector;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -32,6 +33,10 @@ public class BottomPager extends FrameLayout {
     private final int slop;
     private MusicCard music;
     private LiveCard live;
+    private FrameLayout musicHolder;
+    private LinearLayout dots;
+    private int slot;
+    private final java.util.List<MediaNotificationListener.Live> liveItems = new java.util.ArrayList<>();
     /** What the first page holds: the live notifications card stacked on the player, bottom aligned. */
     private LinearLayout player;
     private boolean charging, swipeEnabled = true, capsuleBig, wasCharging, userPicked, first = true, lastAvail;
@@ -53,30 +58,92 @@ public class BottomPager extends FrameLayout {
         setClipChildren(false);
     }
 
-    /** The first page: live notifications (if any) sit right above the player, in the player's own spot. */
-    void setPlayer(MusicCard m, LiveCard l) {
+    /**
+     * The first page is one slot shared by the player and the live notifications: the player first
+     * (when there is one), then each live item. Dots under it show how many there are; swipe the dots
+     * or tap one to switch. The up/down swipe to the charging capsule is unchanged.
+     */
+    void setPlayer(MusicCard m) {
+        Context c = getContext();
         music = m;
-        live = l;
-        player = new LinearLayout(getContext());
+        live = new LiveCard(c);
+        player = new LinearLayout(c);
         player.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-        lp.bottomMargin = Ui.dp(getContext(), 8);
-        player.addView(l, lp);
-        if (m != null) player.addView(m, new LinearLayout.LayoutParams(-1, -2));
+        if (m != null) {
+            musicHolder = new FrameLayout(c);
+            musicHolder.addView(m, new FrameLayout.LayoutParams(-1, -2));
+            player.addView(musicHolder, new LinearLayout.LayoutParams(-1, -2));
+        }
+        player.addView(live, new LinearLayout.LayoutParams(-1, -2));
+        dots = new LinearLayout(c);
+        dots.setGravity(Gravity.CENTER);
+        dots.setVisibility(GONE);
+        final int dist = Ui.dp(c, 30);
+        final GestureDetector swipes = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDown(MotionEvent e) { return true; }
+            @Override
+            public boolean onFling(MotionEvent a, MotionEvent b, float vx, float vy) {
+                if (a == null || Math.abs(vx) < Math.abs(vy) || Math.abs(b.getX() - a.getX()) < dist) return false;
+                step(b.getX() < a.getX() ? 1 : -1);
+                return true;
+            }
+        });
+        dots.setOnTouchListener((v, e) -> swipes.onTouchEvent(e));
+        player.addView(dots, new LinearLayout.LayoutParams(-1, Ui.dp(c, 22)));
         addView(player, 0, new LayoutParams(-1, -2, Gravity.BOTTOM));
+    }
+
+    /** The live notifications to show after the player; null or empty for none. */
+    void setLive(java.util.List<MediaNotificationListener.Live> list) {
+        liveItems.clear();
+        if (list != null) liveItems.addAll(list);
+        refreshSlots();
+    }
+
+    private void step(int by) {
+        int n = slotCount();
+        if (n < 2) return;
+        slot = (slot + by + n) % n;
+        refreshSlots();
+    }
+
+    private boolean hasMusic() { return music != null && music.getVisibility() == VISIBLE; }
+    private int slotCount() { return (hasMusic() ? 1 : 0) + liveItems.size(); }
+
+    /** Shows the player or the live item the current slot points at, and redraws the dots. */
+    private void refreshSlots() {
+        if (player == null) return;
+        boolean m = hasMusic();
+        int n = slotCount();
+        if (slot >= n) slot = 0;
+        boolean onMusic = m && slot == 0;
+        if (musicHolder != null) musicHolder.setVisibility(onMusic || !m ? VISIBLE : GONE);
+        live.setItem(onMusic || liveItems.isEmpty() ? null : liveItems.get(slot - (m ? 1 : 0)));
+        dots.removeAllViews();
+        dots.setVisibility(n > 1 ? VISIBLE : GONE);
+        Context c = getContext();
+        for (int i = 0; i < n && n > 1; i++) {
+            final int to = i;
+            View d = new View(c);
+            d.setBackground(Ui.shape(c, i == slot ? Ui.ACCENT : Ui.LINE, 3, 0));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(c, i == slot ? 14 : 6), Ui.dp(c, 6));
+            lp.leftMargin = Ui.dp(c, 4);
+            lp.rightMargin = Ui.dp(c, 4);
+            d.setOnClickListener(v -> { slot = to; refreshSlots(); });
+            dots.addView(d, lp);
+        }
     }
 
     void setSwipeEnabled(boolean e) { swipeEnabled = e; }
     void setPageListener(java.util.function.IntConsumer l) { pageListener = l; }
     void setCapsuleBig(boolean b) { capsuleBig = b; capsule.setExpand(b ? 1f : 0f, false); }
 
-    private boolean musicAvailable() {
-        return (music != null && music.getVisibility() == VISIBLE) || (live != null && live.getVisibility() == VISIBLE);
-    }
+    private boolean musicAvailable() { return slotCount() > 0; }
     private boolean twoPages() { return charging && musicAvailable(); }
 
     /** Called every few seconds. Picks the page from: charging, whether a player exists, and the user's choice. */
     void update(BatteryInfo b) {
+        refreshSlots(); // the player may have appeared or gone
         boolean avail = musicAvailable();
         charging = b.plugged;
         if (charging) capsule.set(b);
