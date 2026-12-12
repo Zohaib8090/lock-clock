@@ -298,6 +298,11 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        if (code == 4) { // approximate location, asked for by the weather switch
+            boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+            Prefs.p(this).edit().putBoolean(Prefs.WEATHER_LOC, ok).apply();
+            build();
+        }
         if (code == 3) { // calendar, asked for by the "Next calendar event" switch
             boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
             Prefs.p(this).edit().putBoolean(Prefs.CAL_EVENT, ok).apply();
@@ -382,8 +387,16 @@ public class MainActivity extends Activity {
             build();
         });
         if (Prefs.weather(this)) {
+            Switch loc = Ui.switchRow(this, card, "Use my approximate location", Prefs.weatherLoc(this) && WeatherInfo.canLocate(this));
+            loc.setOnCheckedChangeListener((v, on) -> {
+                if (on && !WeatherInfo.canLocate(this)) {
+                    requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION}, 4);
+                } else {
+                    Prefs.p(this).edit().putBoolean(Prefs.WEATHER_LOC, on).apply();
+                }
+            });
             final android.widget.EditText city = new android.widget.EditText(this);
-            city.setHint("City, for example Berlin");
+            city.setHint("City, for example Berlin (used if location is off)");
             city.setHintTextColor(Ui.MUTED);
             city.setTextColor(Ui.TEXT);
             city.setTextSize(15);
@@ -410,7 +423,7 @@ public class MainActivity extends Activity {
             }
             card.addView(units, Ui.lp(-1, -2, Ui.dp(this, 8)));
         }
-        card.addView(Ui.text(this, "Temperature and an icon from Open-Meteo. Only the city name you type is sent; no location permission is used.",
+        card.addView(Ui.text(this, "Temperature and an icon from Open-Meteo. With location on, only your rough position (rounded to about 1 km, from cell and Wi-Fi) is sent; otherwise only the city name you type. Nothing else leaves the phone.",
                 12, Ui.MUTED, false), Ui.lp(-1, -2, Ui.dp(this, 4)));
 
         Switch dbl = Ui.switchRow(this, card, "Double-tap to wake", Prefs.doubleTap(this));

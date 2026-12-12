@@ -63,6 +63,7 @@ final class Prefs {
     static final String WEATHER = "weather";
     static final String WEATHER_CITY = "weatherCity";
     static final String WEATHER_F = "weatherF";
+    static final String WEATHER_LOC = "weatherLoc";
     static final String DOUBLE_TAP = "doubleTap";
     static final String W_LAT = "wLat";
     static final String W_LON = "wLon";
@@ -138,6 +139,8 @@ final class Prefs {
     /** Temperature and a weather icon under the clock, for the city in {@link #weatherCity}. */
     static boolean weather(Context c) { return p(c).getBoolean(WEATHER, false); }
     static String weatherCity(Context c) { return p(c).getString(WEATHER_CITY, ""); }
+    /** Use the approximate location of the phone for the weather; the typed city is the fallback. */
+    static boolean weatherLoc(Context c) { return p(c).getBoolean(WEATHER_LOC, false); }
     static boolean weatherF(Context c) { return p(c).getBoolean(WEATHER_F, false); }
     /** Tap the clock twice to wake the phone; a single tap then no longer closes the clock. */
     static boolean doubleTap(Context c) { return p(c).getBoolean(DOUBLE_TAP, false); }

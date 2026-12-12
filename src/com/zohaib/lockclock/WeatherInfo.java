@@ -22,12 +22,14 @@ import java.net.URL;
 import java.net.URLEncoder;
 
 /**
- * Current temperature and conditions from Open-Meteo (no account or key). The only thing sent is
- * the city name you typed in settings; nothing about the phone, and no location permission is used.
+ * Current temperature and conditions from Open-Meteo (no account or key). What is sent is either
+ * the rough position of the phone (cell and Wi-Fi location, rounded to about a kilometre, only if
+ * you allow it) or the city name you typed in settings; nothing else about the phone.
  */
 final class WeatherInfo {
     static final int CLEAR = 0, PARTLY = 1, CLOUDY = 2, FOG = 3, RAIN = 4, SNOW = 5, STORM = 6;
     private static final long FRESH_MS = 30L * 60 * 1000;
+    private static final String LOC = "@location";
     private static volatile boolean busy;
 
     private WeatherInfo() {}
@@ -51,22 +53,63 @@ final class WeatherInfo {
 
     static int cachedKind(Context c) { return kind(Prefs.p(c).getInt(Prefs.W_CODE, 0)); }
 
-    /** Fetches a new reading if the cached one is old or for another city; calls done on the main thread. */
+    static boolean canLocate(Context c) {
+        return c.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Rough position from the network provider (cell and Wi-Fi), rounded to about a kilometre; null if unavailable. */
+    private static double[] locate(Context c) {
+        try {
+            android.location.LocationManager lm = c.getSystemService(android.location.LocationManager.class);
+            String prov = android.location.LocationManager.NETWORK_PROVIDER;
+            if (lm == null || !lm.isProviderEnabled(prov)) return null;
+            final android.location.Location[] out = new android.location.Location[1];
+            final java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+            lm.getCurrentLocation(prov, null, Runnable::run, loc -> { out[0] = loc; done.countDown(); });
+            done.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            android.location.Location x = out[0] != null ? out[0] : lm.getLastKnownLocation(prov);
+            if (x == null) return null;
+            return new double[]{Math.round(x.getLatitude() * 100) / 100.0, Math.round(x.getLongitude() * 100) / 100.0};
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Fetches a new reading if the cached one is old or for another place; calls done on the main
+     * thread. Uses the rough location when that is on and allowed, else the typed city.
+     */
     static void refresh(Context c, Runnable done) {
         final Context app = c.getApplicationContext();
         final String city = Prefs.weatherCity(app).trim();
-        if (!Prefs.weather(app) || city.isEmpty() || busy) return;
-        SharedPreferences sp = Prefs.p(app);
-        boolean sameCity = city.equals(sp.getString(Prefs.W_FOR, ""));
-        boolean unit = Prefs.weatherF(app);
-        if (sameCity && System.currentTimeMillis() - sp.getLong(Prefs.W_AT, 0) < FRESH_MS
-                && sp.getBoolean("wUnitF", false) == unit) return;
+        final boolean useLoc = Prefs.weatherLoc(app) && canLocate(app);
+        if (!Prefs.weather(app) || (!useLoc && city.isEmpty()) || busy) return;
+        final SharedPreferences sp = Prefs.p(app);
+        final boolean unit = Prefs.weatherF(app);
+        final String cached = sp.getString(Prefs.W_FOR, "");
+        boolean fresh = System.currentTimeMillis() - sp.getLong(Prefs.W_AT, 0) < FRESH_MS
+                && sp.getBoolean("wUnitF", false) == unit
+                && (cached.equals(city) || (useLoc && cached.equals(LOC)));
+        if (fresh) return;
         busy = true;
         final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
         new Thread(() -> {
             try {
-                double lat = sp.getFloat(Prefs.W_LAT, 0), lon = sp.getFloat(Prefs.W_LON, 0);
-                if (!sameCity) {
+                double lat, lon;
+                String key = LOC;
+                double[] here = useLoc ? locate(app) : null;
+                if (here != null) {
+                    lat = here[0];
+                    lon = here[1];
+                } else if (city.isEmpty()) {
+                    return;
+                } else if (city.equals(cached)) {
+                    key = city;
+                    lat = sp.getFloat(Prefs.W_LAT, 0);
+                    lon = sp.getFloat(Prefs.W_LON, 0);
+                } else {
+                    key = city;
                     JSONArray r = get("https://geocoding-api.open-meteo.com/v1/search?count=1&name="
                             + URLEncoder.encode(city, "UTF-8")).optJSONArray("results");
                     if (r == null || r.length() == 0) return;
@@ -77,13 +120,13 @@ final class WeatherInfo {
                         + "&current=temperature_2m,weather_code&temperature_unit=" + (unit ? "fahrenheit" : "celsius"))
                         .getJSONObject("current");
                 sp.edit().putFloat(Prefs.W_LAT, (float) lat).putFloat(Prefs.W_LON, (float) lon)
-                        .putString(Prefs.W_FOR, city).putBoolean("wUnitF", unit)
+                        .putString(Prefs.W_FOR, key).putBoolean("wUnitF", unit)
                         .putFloat(Prefs.W_TEMP, (float) cur.getDouble("temperature_2m"))
                         .putInt(Prefs.W_CODE, cur.getInt("weather_code"))
                         .putLong(Prefs.W_AT, System.currentTimeMillis()).apply();
                 if (done != null) main.post(done);
             } catch (Exception ignored) {
-                // offline or unknown city: keep showing the last reading, if any
+                // offline or unknown place: keep showing the last reading, if any
             } finally {
                 busy = false;
             }
