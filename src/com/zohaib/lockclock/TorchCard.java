@@ -17,7 +17,13 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.graphics.PorterDuff;
+import android.transition.ChangeBounds;
+import android.transition.Fade;
+import android.transition.TransitionManager;
+import android.transition.TransitionSet;
 import android.view.Gravity;
+import android.view.ViewGroup;
+import android.view.animation.PathInterpolator;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -35,11 +41,12 @@ public class TorchCard extends LinearLayout {
     private String camId;
     private int max = 1, level = 1;
     private boolean on, expanded, registered, dragging;
-    private TextView sub;
+    private LinearLayout row;
+    private TextView sub, off;
     private SeekBar bar;
     private static final int STEPS = 1000; // the slider moves in fine steps; the torch gets the nearest level
     private Listener listener;
-    private final Runnable collapse = () -> { expanded = false; render(); };
+    private final Runnable collapse = () -> setExpanded(false);
 
     private final CameraManager.TorchCallback callback = new CameraManager.TorchCallback() {
         @Override public void onTorchModeChanged(String id, boolean enabled) {
@@ -68,10 +75,9 @@ public class TorchCard extends LinearLayout {
         findTorchCamera();
         setOnClickListener(v -> {
             if (!on) return;
-            expanded = !expanded;
             main.removeCallbacks(collapse);
-            if (expanded) main.postDelayed(collapse, 10000);
-            render();
+            if (!expanded) main.postDelayed(collapse, 10000);
+            setExpanded(!expanded);
         });
     }
 
@@ -146,15 +152,24 @@ public class TorchCard extends LinearLayout {
         return expanded || !adjustable() ? t : t + " \u00b7 tap to adjust";
     }
 
-    private void render() {
-        removeAllViews();
-        if (!on) {
-            setVisibility(GONE);
-            return;
+    /** Opens or closes the slider and Off button: the capsule grows and shrinks smoothly. */
+    private void setExpanded(boolean e) {
+        if (e == expanded) return;
+        if (isAttachedToWindow() && getVisibility() == VISIBLE) {
+            TransitionSet t = new TransitionSet().setOrdering(TransitionSet.ORDERING_TOGETHER)
+                    .addTransition(new ChangeBounds()).addTransition(new Fade());
+            t.setDuration(340);
+            t.setInterpolator(new PathInterpolator(0.2f, 0f, 0f, 1f)); // eases out: quick start, soft landing
+            TransitionManager.beginDelayedTransition((ViewGroup) getRootView(), t);
         }
-        setVisibility(VISIBLE);
+        expanded = e;
+        render();
+    }
+
+    /** The capsule's views are made once and only shown or hidden, so the change can animate. */
+    private void build() {
         Context c = getContext();
-        LinearLayout row = Ui.row(c);
+        row = Ui.row(c);
         row.setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 6));
         ImageView icon = new ImageView(c);
         icon.setImageResource(R.drawable.ic_torch);
@@ -168,39 +183,48 @@ public class TorchCard extends LinearLayout {
         LayoutParams cp = new LayoutParams(0, -2, 1f);
         cp.leftMargin = Ui.dp(c, 10);
         row.addView(col, cp);
-        if (expanded) {
-            TextView off = Ui.chip(c, "Off", true);
-            off.setGravity(Gravity.CENTER);
-            off.setOnClickListener(v -> turnOff());
-            row.addView(off, new LayoutParams(-2, -2));
-        }
+        off = Ui.chip(c, "Off", true);
+        off.setGravity(Gravity.CENTER);
+        off.setOnClickListener(v -> turnOff());
+        row.addView(off, new LayoutParams(-2, -2));
         addView(row, new LayoutParams(-1, -2));
-        bar = null;
-        if (expanded && adjustable()) {
-            bar = new SeekBar(c);
-            Ui.tint(bar);
-            bar.setMax(STEPS);
-            bar.setProgress(toProgress(level));
-            bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                @Override public void onProgressChanged(SeekBar s, int p, boolean user) {
-                    if (!user) return;
-                    int l = Math.max(1, Math.min(max, toLevel(p)));
-                    if (l != level) {
-                        setLevel(l);
-                        sub.setText(subText());
-                    }
+
+        bar = new SeekBar(c);
+        Ui.tint(bar);
+        bar.setMax(STEPS);
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int p, boolean user) {
+                if (!user) return;
+                int l = Math.max(1, Math.min(max, toLevel(p)));
+                if (l != level) {
+                    setLevel(l);
+                    sub.setText(subText());
                 }
-                @Override public void onStartTrackingTouch(SeekBar s) {
-                    dragging = true;
-                    main.removeCallbacks(collapse);
-                    for (android.view.ViewParent v = getParent(); v != null; v = v.getParent()) v.requestDisallowInterceptTouchEvent(true);
-                }
-                @Override public void onStopTrackingTouch(SeekBar s) {
-                    dragging = false;
-                    main.postDelayed(collapse, 10000);
-                }
-            });
-            addView(bar, Ui.lp(-1, -2, Ui.dp(c, 2)));
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) {
+                dragging = true;
+                main.removeCallbacks(collapse);
+                for (android.view.ViewParent v = getParent(); v != null; v = v.getParent()) v.requestDisallowInterceptTouchEvent(true);
+            }
+            @Override public void onStopTrackingTouch(SeekBar s) {
+                dragging = false;
+                main.postDelayed(collapse, 10000);
+            }
+        });
+        addView(bar, Ui.lp(-1, -2, Ui.dp(c, 2)));
+    }
+
+    private void render() {
+        if (!on) {
+            setVisibility(GONE);
+            return;
         }
+        if (row == null) build();
+        setVisibility(VISIBLE);
+        sub.setText(subText());
+        off.setVisibility(expanded ? VISIBLE : GONE);
+        boolean slider = expanded && adjustable();
+        if (slider && !dragging) bar.setProgress(toProgress(level));
+        bar.setVisibility(slider ? VISIBLE : GONE);
     }
 }

@@ -26,6 +26,9 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 - Extra Dim shows the one-time `adb` command it needs, with a Copy command button, until the
   permission is granted
 
+### Changed
+- The torch capsule grows and shrinks smoothly when you tap it, instead of jumping
+
 ### Fixed
 - The clock no longer redraws twice a second when something else redraws it
 
