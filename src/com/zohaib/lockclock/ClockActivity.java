@@ -26,6 +26,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -496,8 +497,64 @@ public class ClockActivity extends Activity {
         parent.addView(flow, new LinearLayout.LayoutParams(-1, -2));
     }
 
+    // The clock barely moves, so after a few idle seconds ask for the display's lowest refresh
+    // rate (60 Hz on most phones) instead of holding 120 Hz; touching restores the normal rate.
+    private static final long LOW_RATE_DELAY_MS = 3000;
+    // Samsung with Motion smoothness on High lists only the current 120 Hz mode to apps, so the
+    // lower mode cannot be found in getSupportedModes(); asking for 60 Hz by rate still works there.
+    private static final float FALLBACK_LOW_RATE = 60f;
+    private final Runnable lowRate = () -> setLowRefreshRate(true);
+
+    private void setLowRefreshRate(boolean low) {
+        Window w = getWindow();
+        if (w == null) return;
+        WindowManager.LayoutParams lp = w.getAttributes();
+        if (low && (lp.preferredRefreshRate > 0 || lp.preferredDisplayModeId != 0)) return; // already asked
+        int modeId = 0;
+        float rate = 0f;
+        Display d = low ? getDisplay() : null;
+        if (d != null) {
+            Display.Mode cur = d.getMode();
+            float now = cur.getRefreshRate();
+            rate = now;
+            for (Display.Mode m : d.getSupportedModes()) {
+                if (m.getPhysicalWidth() != cur.getPhysicalWidth()
+                        || m.getPhysicalHeight() != cur.getPhysicalHeight()) continue;
+                if (m.getRefreshRate() < rate) {
+                    modeId = m.getModeId();
+                    rate = m.getRefreshRate();
+                }
+            }
+            for (float r : cur.getAlternativeRefreshRates()) {
+                if (r < rate) {
+                    modeId = 0; // a rate without a visible mode: ask by rate alone
+                    rate = r;
+                }
+            }
+            // Nothing lower is listed: ask for 60 Hz anyway; the system ignores it if it has no such mode.
+            // Never ask for the current rate by mode id: that would hold the screen at 120 Hz.
+            if (rate >= now - 1f) rate = now > FALLBACK_LOW_RATE + 1f ? FALLBACK_LOW_RATE : 0f;
+        }
+        if (lp.preferredDisplayModeId == modeId && lp.preferredRefreshRate == rate) return;
+        lp.preferredDisplayModeId = modeId;
+        lp.preferredRefreshRate = rate;
+        w.setAttributes(lp);
+    }
+
+    private void scheduleLowRefreshRate() {
+        handler.removeCallbacks(lowRate);
+        handler.postDelayed(lowRate, LOW_RATE_DELAY_MS);
+    }
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        int a = ev.getActionMasked();
+        if (a == MotionEvent.ACTION_DOWN) {
+            handler.removeCallbacks(lowRate);
+            setLowRefreshRate(false);
+        } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+            scheduleLowRefreshRate();
+        }
         if (ev.getAction() == MotionEvent.ACTION_DOWN && !pocketed) {
             // Interacting with a widget or the music card: brighten and stay awake a while longer.
             touched = Prefs.touchBright(this); // off: touching does not light the screen up
@@ -516,6 +573,7 @@ public class ClockActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        scheduleLowRefreshRate();
         try { WidgetStore.host(this).startListening(); } catch (RuntimeException ignored) {}
         if (music != null) music.start();
         if (Prefs.autoDim(this)) {
@@ -534,6 +592,7 @@ public class ClockActivity extends Activity {
 
     @Override
     protected void onStop() {
+        handler.removeCallbacks(lowRate);
         try { WidgetStore.host(this).stopListening(); } catch (RuntimeException ignored) {}
         if (music != null) music.stop();
         if (sensors != null) sensors.unregisterListener(motion);

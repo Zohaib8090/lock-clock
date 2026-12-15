@@ -7,7 +7,13 @@ IFS=. read -r V_MAJOR V_MINOR V_PATCH <<< "$VERSION"
 V_PATCH="${V_PATCH:-0}"
 CODE=$((V_MAJOR * 10000 + V_MINOR * 100 + V_PATCH))
 KEYSTORE="${KEYSTORE:-debug.keystore}"
-SDK="${ANDROID_SDK:-${ANDROID_HOME:-$(cd ../android-sdk && pwd)}}"
+SDK="${ANDROID_SDK:-${ANDROID_HOME:-}}"
+if [ -z "$SDK" ]; then # no variable set: try the usual places
+    for d in ../android-sdk "$HOME/Android/Sdk"; do
+        if [ -d "$d/build-tools/35.0.0" ]; then SDK="$(cd "$d" && pwd)"; break; fi
+    done
+fi
+[ -n "$SDK" ] || { echo "Android SDK not found: set ANDROID_SDK" >&2; exit 1; }
 BT="$SDK/build-tools/35.0.0"
 JAR="$SDK/platforms/android-35/android.jar"
 

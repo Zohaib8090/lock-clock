@@ -2,3 +2,5 @@ out/
 *.apk
 *.idsig
 *.keystore
+# local notes on problems and fixes
+docs/gotcha.md

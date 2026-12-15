@@ -8,7 +8,7 @@ player and a charging display underneath.
 ![Android 11+](https://img.shields.io/badge/Android-11%2B-3DDC84.svg)
 ![No ads, no tracking](https://img.shields.io/badge/ads%20%26%20tracking-none-lightgrey.svg)
 
-Version 1.2. Built and tested on a Samsung Galaxy A26 (Android 17, One UI). It should work on other Android 11+
+Version 1.3. Built and tested on a Samsung Galaxy A26 (Android 17, One UI). It should work on other Android 11+
 phones, but that is untested; see [Known limitations](#known-limitations).
 
 ## Download
@@ -43,6 +43,15 @@ The app also tells you by itself when a newer release is out (see [Updates](#upd
 - Charging capsule with percentage, time to full and charger speed
 - Effects for charging, calls and notifications; pocket mode (proximity) and hold-to-brighten
 - Brightness, optional Extra Dim, stay-awake time, schedule and only-while-charging modes
+
+**New in 1.3**:
+- **Lower refresh rate while idle**: a few seconds after the last touch the clock asks for 60 Hz
+  instead of 120 Hz, which saves battery; touching brings the normal rate back. Works on Samsung
+  phones with Motion smoothness set to High too
+- **Swipe preview**: a faint preview of the next item rises from below while you swipe between the
+  player, the torch and live cards
+- The **torch capsule** grows and shrinks smoothly when you tap it
+- Options that need `adb` (Extra Dim) show the exact command, with a **Copy command** button
 
 **New in 1.2**, all under the clock and each with its own switch:
 - **Notification icons**: a row of small app icons for notifications waiting
@@ -83,7 +92,7 @@ adb shell pm grant com.zohaib.lockclock android.permission.WRITE_SECURE_SETTINGS
 | Phone state | Call effect |
 | Calendar (optional) | The next event under the clock; read on the phone, never sent anywhere |
 | Approximate location (optional) | Weather for where you are; rounded to about 1 km and sent only to Open-Meteo |
-| Write secure settings (optional, via `adb`) | Extra Dim |
+| Write secure settings (optional, via `adb`) | Extra Dim; the app shows the command with a Copy command button |
 | Internet | The update check, and the weather (your typed city or rough location) if you turn weather on |
 
 ## Updates
@@ -105,7 +114,7 @@ stays on the device.
 No Gradle. You need the Android SDK (build-tools 35.0.0, platform `android-35`) and JDK 17 or newer.
 
 ```bash
-ANDROID_SDK=/path/to/android-sdk ./build.sh
+./build.sh   # finds the SDK in ../android-sdk or ~/Android/Sdk; else set ANDROID_SDK=/path/to/sdk
 adb install -r app.apk
 ```
 

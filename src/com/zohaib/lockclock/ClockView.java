@@ -244,9 +244,12 @@ public class ClockView extends View {
         }
         c.restore();
 
-        if (animated) postInvalidateDelayed(40);
-        else postInvalidateDelayed(1000 - (System.currentTimeMillis() % 1000));
+        // One pending tick at a time: any other redraw would otherwise start a second chain of ticks.
+        removeCallbacks(tick);
+        postDelayed(tick, animated ? 40 : 1000 - (System.currentTimeMillis() % 1000));
     }
+
+    private final Runnable tick = this::invalidate;
 
     // 0 - the clock exactly where One UI puts it on the lock screen: plain white digits, date under
     private void drawLockScreen(Canvas c, int w, int h, String time) {

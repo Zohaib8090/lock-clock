@@ -4,6 +4,23 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.3] - 2026-12-15
+
+### Added
+- Lower refresh rate: a few seconds after the last touch the clock asks for the screen's lowest
+  refresh rate (60 Hz on most phones), and touching brings the normal rate back. This also works on
+  Samsung phones with Motion smoothness set to High, which hide the 60 Hz mode from apps
+- Swipe preview: while you swipe between the player, the torch and live cards, a faint preview of
+  the next item rises from below
+- Extra Dim shows the one-time `adb` command it needs, with a Copy command button, until the
+  permission is granted
+
+### Changed
+- The torch capsule grows and shrinks smoothly when you tap it, instead of jumping
+
+### Fixed
+- The clock no longer redraws twice a second when something else redraws it
+
 ## [1.2] - 2026-12-12
 
 ### Added

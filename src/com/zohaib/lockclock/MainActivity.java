@@ -173,8 +173,36 @@ public class MainActivity extends Activity {
         permRow(card, "Phone state (call effect)",
                 checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED, "Allow",
                 v -> requestPermissions(new String[]{Manifest.permission.READ_PHONE_STATE}, 2));
-        permRow(card, "Extra Dim control (needs adb)", ExtraDim.canWrite(this), null, null);
+        permRow(card, "Extra Dim control (needs adb)", ExtraDim.canWrite(this), "Copy command",
+                v -> copyCommand(ExtraDim.ADB_GRANT));
         box.addView(card, Ui.lp(-1, -2, Ui.dp(this, 20)));
+    }
+
+    /** An option that needs adb: what to do, the command itself (selectable) and a button that copies it. */
+    private View adbCommand(String why, String command) {
+        LinearLayout b = new LinearLayout(this);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setPadding(0, Ui.dp(this, 4), 0, Ui.dp(this, 10));
+        b.addView(Ui.text(this, why, 13, Ui.MUTED, false));
+        TextView cmd = Ui.text(this, command, 12, Ui.TEXT, false);
+        cmd.setTypeface(android.graphics.Typeface.MONOSPACE);
+        cmd.setTextIsSelectable(true);
+        cmd.setBackground(Ui.shape(this, Ui.SURFACE, 10, Ui.LINE));
+        cmd.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
+        b.addView(cmd, Ui.lp(-1, -2, Ui.dp(this, 8)));
+        Button copy = Ui.pill(this, "Copy command", false);
+        copy.setMinHeight(Ui.dp(this, 36));
+        copy.setTextSize(13);
+        copy.setOnClickListener(v -> copyCommand(command));
+        b.addView(copy, Ui.lp(-2, -2, Ui.dp(this, 8)));
+        return b;
+    }
+
+    private void copyCommand(String command) {
+        getSystemService(android.content.ClipboardManager.class)
+                .setPrimaryClip(android.content.ClipData.newPlainText("adb command", command));
+        android.widget.Toast.makeText(this, "Command copied. Run it on a computer with the phone connected over adb.",
+                android.widget.Toast.LENGTH_LONG).show();
     }
 
     private void permRow(LinearLayout card, String name, boolean ok, String action, View.OnClickListener click) {
@@ -247,7 +275,16 @@ public class MainActivity extends Activity {
         awakeChips(card);
         seek(card, "Screen brightness", 0, 30, Prefs.BRIGHTNESS, Prefs.brightness(this), "%");
         Switch dim = Ui.switchRow(this, card, "Extra Dim while showing", Prefs.extraDim(this));
-        dim.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.EXTRA_DIM, on).apply());
+        // Extra Dim only works once adb has granted the permission: show the command to run until then.
+        final View dimAdb = adbCommand("Extra Dim needs a one-time permission. Connect the phone to a computer"
+                + " with adb and run:", ExtraDim.ADB_GRANT);
+        card.addView(dimAdb, Ui.lp(-1, -2, Ui.dp(this, 2)));
+        final boolean canDim = ExtraDim.canWrite(this);
+        dimAdb.setVisibility(Prefs.extraDim(this) && !canDim ? View.VISIBLE : View.GONE);
+        dim.setOnCheckedChangeListener((v, on) -> {
+            Prefs.p(this).edit().putBoolean(Prefs.EXTRA_DIM, on).apply();
+            dimAdb.setVisibility(on && !canDim ? View.VISIBLE : View.GONE);
+        });
         seek(card, "Extra Dim strength", 0, 100, Prefs.DIM_LEVEL, Prefs.dimLevel(this), "%");
         Switch h24 = Ui.switchRow(this, card, "24-hour clock", Prefs.h24(this));
         h24.setOnCheckedChangeListener((v, on) -> Prefs.p(this).edit().putBoolean(Prefs.H24, on).apply());
