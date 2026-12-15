@@ -26,6 +26,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -496,8 +497,51 @@ public class ClockActivity extends Activity {
         parent.addView(flow, new LinearLayout.LayoutParams(-1, -2));
     }
 
+    // The clock barely moves, so after a few idle seconds ask for the display's lowest refresh
+    // rate (60 Hz on most phones) instead of holding 120 Hz; touching restores the normal rate.
+    private static final long LOW_RATE_DELAY_MS = 3000;
+    private final Runnable lowRate = () -> setLowRefreshRate(true);
+
+    private void setLowRefreshRate(boolean low) {
+        Window w = getWindow();
+        if (w == null) return;
+        WindowManager.LayoutParams lp = w.getAttributes();
+        int modeId = 0;
+        float rate = 0f;
+        if (low) {
+            Display d = getDisplay();
+            if (d != null) {
+                Display.Mode cur = d.getMode();
+                for (Display.Mode m : d.getSupportedModes()) {
+                    if (m.getPhysicalWidth() != cur.getPhysicalWidth()
+                            || m.getPhysicalHeight() != cur.getPhysicalHeight()) continue;
+                    if (modeId == 0 || m.getRefreshRate() < rate) {
+                        modeId = m.getModeId();
+                        rate = m.getRefreshRate();
+                    }
+                }
+            }
+        }
+        if (lp.preferredDisplayModeId == modeId && lp.preferredRefreshRate == rate) return;
+        lp.preferredDisplayModeId = modeId;
+        lp.preferredRefreshRate = rate;
+        w.setAttributes(lp);
+    }
+
+    private void scheduleLowRefreshRate() {
+        handler.removeCallbacks(lowRate);
+        handler.postDelayed(lowRate, LOW_RATE_DELAY_MS);
+    }
+
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        int a = ev.getActionMasked();
+        if (a == MotionEvent.ACTION_DOWN) {
+            handler.removeCallbacks(lowRate);
+            setLowRefreshRate(false);
+        } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+            scheduleLowRefreshRate();
+        }
         if (ev.getAction() == MotionEvent.ACTION_DOWN && !pocketed) {
             // Interacting with a widget or the music card: brighten and stay awake a while longer.
             touched = Prefs.touchBright(this); // off: touching does not light the screen up
@@ -516,6 +560,7 @@ public class ClockActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        scheduleLowRefreshRate();
         try { WidgetStore.host(this).startListening(); } catch (RuntimeException ignored) {}
         if (music != null) music.start();
         if (Prefs.autoDim(this)) {
@@ -534,6 +579,7 @@ public class ClockActivity extends Activity {
 
     @Override
     protected void onStop() {
+        handler.removeCallbacks(lowRate);
         try { WidgetStore.host(this).stopListening(); } catch (RuntimeException ignored) {}
         if (music != null) music.stop();
         if (sensors != null) sensors.unregisterListener(motion);
