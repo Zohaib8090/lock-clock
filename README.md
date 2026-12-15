@@ -71,7 +71,7 @@ adb shell pm grant com.zohaib.lockclock android.permission.WRITE_SECURE_SETTINGS
 | Phone state | Call effect |
 | Calendar (optional) | The next event under the clock; read on the phone, never sent anywhere |
 | Approximate location (optional) | Weather for where you are; rounded to about 1 km and sent only to Open-Meteo |
-| Write secure settings (optional, via `adb`) | Extra Dim |
+| Write secure settings (optional, via `adb`) | Extra Dim; the app shows the command with a Copy command button |
 | Internet | The update check, and the weather (your typed city or rough location) if you turn weather on |
 
 ## Updates

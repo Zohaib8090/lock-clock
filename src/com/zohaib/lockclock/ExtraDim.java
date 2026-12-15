@@ -24,6 +24,8 @@ import android.util.Log;
 final class ExtraDim {
     private static final String ACTIVE = "reduce_bright_colors_activated";
     private static final String LEVEL = "reduce_bright_colors_level";
+    /** The one-time grant, shown in the app with a copy button. */
+    static final String ADB_GRANT = "adb shell pm grant com.zohaib.lockclock android.permission.WRITE_SECURE_SETTINGS";
 
     private ExtraDim() {}
 

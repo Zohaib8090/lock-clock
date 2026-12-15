@@ -20,6 +20,14 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 - Touch-safe margin around the player and live area, so stray taps do not close the clock
 - Backup: export every setting to a JSON file and import it on a fresh install (the Show on lock
   switch and home-screen widgets are not included)
+- Lower refresh rate: a few seconds after the last touch the clock asks for the screen's lowest
+  refresh rate (60 Hz on most phones), and touching brings the normal rate back. This also works on
+  Samsung phones with Motion smoothness set to High, which hide the 60 Hz mode from apps
+- Extra Dim shows the one-time `adb` command it needs, with a Copy command button, until the
+  permission is granted
+
+### Fixed
+- The clock no longer redraws twice a second when something else redraws it
 
 ## [1.0.1] - 2026-11-04
 
