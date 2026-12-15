@@ -10,6 +10,8 @@
 package com.zohaib.lockclock;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.view.GestureDetector;
 import android.os.Handler;
 import android.os.Looper;
@@ -19,6 +21,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 
 /**
@@ -45,6 +48,9 @@ public class BottomPager extends FrameLayout {
     private float downX, downY, lastDy;
     private boolean dragging;
     private java.util.function.IntConsumer pageListener;
+    /** A faint picture of the next (or previous) item that follows the finger while swiping between items. */
+    private ImageView preview;
+    private int previewSlot = -1, previewH;
 
     public BottomPager(Context c) {
         super(c);
@@ -91,6 +97,66 @@ public class BottomPager extends FrameLayout {
         dots.setVisibility(GONE);
         player.addView(dots, new LinearLayout.LayoutParams(-1, Ui.dp(c, 22)));
         addView(player, 0, new LayoutParams(-1, -2, Gravity.BOTTOM));
+        preview = new ImageView(c);
+        preview.setScaleType(ImageView.ScaleType.FIT_XY);
+        preview.setVisibility(GONE);
+        addView(preview, 1, new LayoutParams(-1, -2, Gravity.BOTTOM));
+    }
+
+    /**
+     * Draws the item at slot {@code to} into the preview image without showing it: the player is
+     * switched to that item, laid out off screen and drawn into a bitmap, then switched back, all
+     * before the next frame, so nothing flickers.
+     */
+    private void preparePreview(int to) {
+        if (previewSlot == to && preview.getDrawable() != null) return;
+        int w = player.getWidth();
+        if (w <= 0) return;
+        int cur = slot;
+        slot = to;
+        refreshSlots();
+        player.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        int ph = player.getMeasuredHeight() - (dots.getVisibility() == VISIBLE ? dots.getMeasuredHeight() : 0);
+        Bitmap bm = null;
+        if (ph > 0) {
+            player.layout(player.getLeft(), 0, player.getLeft() + w, player.getMeasuredHeight());
+            bm = Bitmap.createBitmap(w, ph, Bitmap.Config.ARGB_8888);
+            player.draw(new Canvas(bm)); // the dots are left out: they stay with the real card
+        }
+        slot = cur;
+        refreshSlots();
+        player.requestLayout();
+        previewSlot = to;
+        previewH = ph;
+        preview.setImageBitmap(bm);
+        LayoutParams lp = (LayoutParams) preview.getLayoutParams();
+        lp.height = Math.max(1, ph);
+        lp.bottomMargin = dots.getVisibility() == VISIBLE ? dots.getHeight() : 0;
+        preview.setLayoutParams(lp);
+    }
+
+    /** Places the preview under the card (next item) or above it (previous item), following the drag. */
+    private void movePreview(float move, boolean next) {
+        float curH = player.getHeight() - (dots.getVisibility() == VISIBLE ? dots.getHeight() : 0);
+        float gap = Ui.dp(getContext(), 10);
+        float home = next ? previewH + gap : -(curH + gap);
+        float frac = Math.min(1f, Math.abs(move) / Math.max(1f, Math.abs(home)));
+        preview.setVisibility(VISIBLE);
+        preview.setTranslationY(home + move);
+        preview.setAlpha(0.35f + 0.65f * frac); // faint at rest, solid as it arrives
+        float s = 0.92f + 0.08f * frac;
+        preview.setScaleX(s);
+        preview.setScaleY(s);
+    }
+
+    private void hidePreview(boolean animate) {
+        previewSlot = -1;
+        if (preview == null || preview.getVisibility() != VISIBLE) return;
+        if (!animate) { preview.animate().cancel(); preview.setVisibility(GONE); preview.setImageDrawable(null); return; }
+        preview.animate().alpha(0f).setDuration(180).withEndAction(() -> {
+            preview.setVisibility(GONE);
+            preview.setImageDrawable(null);
+        }).start();
     }
 
     /** The live notifications to show after the player; null or empty for none. */
@@ -289,6 +355,14 @@ public class BottomPager extends FrameLayout {
                 View cur = page == 0 ? player : capsule, other = page == 0 ? capsule : player;
                 cur.setTranslationY(move);
                 cur.setAlpha(1f - frac);
+                if (kind == SLOT) {
+                    // Instead of an empty gap, the next item peeks in and rises with the finger.
+                    preparePreview(slot + (move < 0 ? 1 : -1));
+                    movePreview(move, move < 0);
+                    cur.setAlpha(1f - frac * 0.6f);
+                } else if (preview.getVisibility() == VISIBLE) {
+                    hidePreview(false);
+                }
                 if (kind == CAPSULE && other != null) {
                     other.setVisibility(VISIBLE);
                     other.setTranslationY(move + (page == 0 ? h : -h));
@@ -306,13 +380,17 @@ public class BottomPager extends FrameLayout {
                     userPicked = true;
                     slot += lastDy < 0 ? 1 : -1;
                     refreshSlots();
-                    // the new item slides in from the direction it was dragged from
+                    // the new item carries on from where its preview was, so the motion is unbroken
+                    float from = preview.getVisibility() == VISIBLE ? preview.getTranslationY() : (lastDy < 0 ? h * 0.3f : -h * 0.3f);
+                    float fromAlpha = preview.getVisibility() == VISIBLE ? preview.getAlpha() : 0f;
+                    hidePreview(false);
                     player.animate().cancel();
-                    player.setTranslationY(lastDy < 0 ? h * 0.3f : -h * 0.3f);
-                    player.setAlpha(0f);
+                    player.setTranslationY(from);
+                    player.setAlpha(fromAlpha);
                     player.animate().translationY(0).alpha(1f).setDuration(220).setInterpolator(new DecelerateInterpolator()).start();
                     return true;
                 }
+                hidePreview(true);
                 if (go) userPicked = true;
                 int target = go ? 1 - page : page;
                 if (go && target == 0) slot = Math.max(0, slotCount() - 1); // back from the capsule: to the last item
