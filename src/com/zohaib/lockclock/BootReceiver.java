@@ -2,9 +2,7 @@
  * Lock Clock - an always-on-display style clock for Android.
  * Copyright (C) 2026 Zohaib Baig
  *
- * This program is free software: you can redistribute it and/or modify it under the terms of the
- * GNU General Public License as published by the Free Software Foundation, either version 3 of the
- * License, or (at your option) any later version. See the LICENSE file.
+ * Released under the MIT No-AI License (MIT terms, no AI training or AI input). See the LICENSE file.
  */
 
 package com.zohaib.lockclock;

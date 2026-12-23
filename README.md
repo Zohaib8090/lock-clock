@@ -4,7 +4,7 @@
 When you lock the phone, a dark AMOLED clock fades in over the lock wallpaper, with widgets, a music
 player and a charging display underneath.
 
-[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
+[![License: MIT No-AI](https://img.shields.io/badge/license-MIT%20No--AI-blue.svg)](LICENSE)
 ![Android 11+](https://img.shields.io/badge/Android-11%2B-3DDC84.svg)
 ![No ads, no tracking](https://img.shields.io/badge/ads%20%26%20tracking-none-lightgrey.svg)
 
@@ -137,6 +137,11 @@ issues go through [SECURITY.md](SECURITY.md). Version history is in [CHANGELOG.m
 
 ## License
 
-Copyright (C) 2026 Zohaib Baig. Released under the **GNU General Public License v3.0 or later**; see
-[LICENSE](LICENSE). Not affiliated with Samsung, Spotify or any other company; product names appear
+Copyright (c) 2026 Zohaib Baig. Released under the [MIT No-AI License](LICENSE): the MIT terms plus one restriction.
+You may use, copy, change and share this project, but you may not train AI models on it or feed its code to AI tools.
+Because of that restriction it is not the standard MIT License and not open source by the usual definition.
+
+Versions released before this change stay under their earlier license (GPL-3.0-or-later).
+
+Not affiliated with Samsung, Spotify or any other company; product names appear
 only to describe compatibility or the look being matched.

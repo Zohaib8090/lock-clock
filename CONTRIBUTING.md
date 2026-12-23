@@ -40,4 +40,4 @@ All code is in `src/com/zohaib/lockclock/`:
 ## Pull requests
 
 Keep changes focused, match the surrounding style, and describe what you checked and on which
-phone. By contributing you agree your work is released under the GPL-3.0-or-later.
+phone. By contributing you agree your work is released under the MIT No-AI License (see LICENSE).

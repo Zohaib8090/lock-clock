@@ -8,4 +8,4 @@ Lock Clock gives any Android phone an always-on-display style clock. When you lo
 
 <b>Private</b>: no ads, no analytics, no accounts. The only network request is an optional, anonymous check for new releases, which you can turn off.
 
-Free software under the GPL-3.0.
+Free to use, with the source on GitHub under the MIT No-AI License.
