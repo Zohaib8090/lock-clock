@@ -344,4 +344,38 @@ public class MediaNotificationListener extends NotificationListenerService {
         lastSent = now;
         sendBroadcast(new Intent(ClockService.ACTION_NOTIF).setPackage(getPackageName()));
     }
+
+    /**
+     * Presses a button on the player's own media notification, as if it was tapped in the shade.
+     * False if the player has no such notification or button.
+     */
+    static boolean pressMediaButton(android.media.session.MediaController c, int button) {
+        MediaNotificationListener l = instance;
+        if (l == null) return false;
+        try {
+            for (StatusBarNotification sbn : l.getActiveNotifications()) {
+                Notification n = sbn.getNotification();
+                if (!sbn.getPackageName().equals(c.getPackageName()) || n.actions == null
+                        || !c.getSessionToken().equals(n.extras.getParcelable(Notification.EXTRA_MEDIA_SESSION))) continue;
+                Notification.Action a = mediaAction(n, button);
+                if (a == null || a.actionIntent == null) continue;
+                a.actionIntent.send();
+                return true;
+            }
+        } catch (RuntimeException | android.app.PendingIntent.CanceledException ignored) {}
+        return false;
+    }
+
+    /** Finds a media button by its name, or else by the usual order: previous, play/pause, next. */
+    private static Notification.Action mediaAction(Notification n, int button) {
+        String want = button == PlayerButtons.PLAY ? "play" : button == PlayerButtons.PAUSE ? "pause"
+                : button == PlayerButtons.NEXT ? "next" : "previous";
+        for (Notification.Action a : n.actions) {
+            if (a.title != null && a.title.toString().toLowerCase(java.util.Locale.ROOT).contains(want)) return a;
+        }
+        int[] compact = n.extras.getIntArray(Notification.EXTRA_COMPACT_ACTIONS);
+        if (compact == null || compact.length != 3) return null;
+        int i = compact[button == PlayerButtons.PREVIOUS ? 0 : button == PlayerButtons.NEXT ? 2 : 1];
+        return i >= 0 && i < n.actions.length ? n.actions[i] : null;
+    }
 }

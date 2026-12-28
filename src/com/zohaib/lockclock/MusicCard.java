@@ -54,6 +54,7 @@ public class MusicCard extends LinearLayout {
     private final FlowLayout overflow;
     private String extrasKey = "";
     private MediaController controller;
+    private final PlayerButtons buttons = new PlayerButtons(handler);
     private boolean running;
     private long duration;
     private boolean lastPlaying;
@@ -155,13 +156,13 @@ public class MusicCard extends LinearLayout {
         next = button(c, R.drawable.ic_next, 40, Color.TRANSPARENT, Ui.TEXT);
         prev.setContentDescription("Previous track");
         next.setContentDescription("Next track");
-        prev.setOnClickListener(v -> { if (controller != null) controller.getTransportControls().skipToPrevious(); });
-        next.setOnClickListener(v -> { if (controller != null) controller.getTransportControls().skipToNext(); });
+        prev.setOnClickListener(v -> { if (controller != null) buttons.press(controller, PlayerButtons.PREVIOUS); });
+        next.setOnClickListener(v -> { if (controller != null) buttons.press(controller, PlayerButtons.NEXT); });
         play.setOnClickListener(v -> {
             if (controller == null) return;
             PlaybackState s = controller.getPlaybackState();
-            if (s != null && s.getState() == PlaybackState.STATE_PLAYING) controller.getTransportControls().pause();
-            else controller.getTransportControls().play();
+            if (s != null && s.getState() == PlaybackState.STATE_PLAYING) buttons.press(controller, PlayerButtons.PAUSE);
+            else buttons.press(controller, PlayerButtons.PLAY);
         });
         controls.addView(leftBox);
         controls.addView(prev);
@@ -237,6 +238,7 @@ public class MusicCard extends LinearLayout {
     void stop() {
         running = false;
         handler.removeCallbacks(tick);
+        buttons.cancel();
         if (controller != null) controller.unregisterCallback(callback);
         controller = null;
     }
