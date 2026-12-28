@@ -1,5 +1,5 @@
 name: test-controls
-on: { push: { branches: [test-apple-music-controls] } }
+on: { push: { branches: [test-apple-music-controls], paths: ["src/**", "teststand/run.py"] } }
 permissions: { contents: read }
 jobs:
   test:
