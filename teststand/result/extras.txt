@@ -1,0 +1,22 @@
+in 3687 ms
+All files should be loaded. Notifying the device.
+prev.apk Performing Streamed Install
+Success
+== 1.3.1 so far, player that ignores other apps
+  buttons 8
+   PASS before: seek ignored from 29 s, wanted 120 s, is 35 s after 6.1 s
+   PASS before: shuffle ignored []
+new.apk Performing Streamed Install
+Success
+== player that obeys (like Spotify)
+Traceback (most recent call last):
+  File "/home/runner/work/lock-clock/lock-clock/teststand/extras.py", line 60, in <module>
+    print('== player that obeys (like Spotify)'); start(N,PL,'transport'); seek(N,.6,'seek',3,2500); seek(N,.1,'seek back',3,2500)
+                                                  ~~~~~^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/lock-clock/lock-clock/teststand/extras.py", line 29, in start
+    sh('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard'); show()
+                                                              ~~~~^^
+  File "/home/runner/work/lock-clock/lock-clock/teststand/extras.py", line 33, in show
+    c=[v for v in views() if v[0]=='MusicCard'][0]; sh('input tap %d %d'%(c[1]+(c[3]-c[1])//4,c[2]+25)); time.sleep(1.5)
+      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
+IndexError: list index out of range
