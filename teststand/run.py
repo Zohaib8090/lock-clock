@@ -1,4 +1,4 @@
-# Checks the music card buttons against stand-in players.
+# Checks the music card buttons against stand-in players (also after the seek change).
 import subprocess,time,re,sys,os
 P='com.zohaib.lockclock'; os.makedirs('result',exist_ok=True)
 def adb(*a):

@@ -17,11 +17,15 @@ public class Player extends Service {
         pos = now(); at = SystemClock.elapsedRealtime();
         if (cmd.equals("play")) playing = true; if (cmd.equals("pause")) playing = false;
         if (cmd.equals("next")) { track++; pos = 0; } if (cmd.equals("previous")) { track--; pos = 0; }
+        if (cmd.equals("ff")) pos = Math.min(200000, pos + 15000); if (cmd.equals("rew")) pos = Math.max(0, pos - 5000);
+        if (cmd.startsWith("seek")) pos = Long.parseLong(cmd.substring(4));
         publish();
     }
+    static final String[] X = {"Favorite", "Shuffle", "Repeat", "Autoplay", "Create Station"};
+    static final int[] XI = {android.R.drawable.btn_star, android.R.drawable.ic_menu_sort_by_size, android.R.drawable.ic_menu_rotate, android.R.drawable.ic_menu_slideshow, android.R.drawable.ic_menu_add};
     void in(String how, String cmd) {
         String who = s.getCurrentControllerInfo().getPackageName();
-        boolean ok = mode.equals(how) || (mode.equals("slow") && how.equals("transport"));
+        boolean ok = mode.equals(how) || (mode.equals("slow") && how.equals("transport")) || (mode.startsWith("keys") && how.equals("keys") && !(mode.equals("keysnoff") && (cmd.equals("ff") || cmd.equals("rew"))));
         log((ok ? "HEARD " : "IGNORED ") + how + " " + cmd + " from " + who);
         if (!ok) return;
         boolean skip = cmd.equals("next") || cmd.equals("previous");
@@ -30,11 +34,14 @@ public class Player extends Service {
     void publish() {
         s.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "Track " + track)
             .putString(MediaMetadata.METADATA_KEY_ARTIST, "Stand-in").putLong(MediaMetadata.METADATA_KEY_DURATION, 200000).build());
-        s.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
+        PlaybackState.Builder pb = new PlaybackState.Builder();
+        for (int i = 0; i < 5; i++) pb.addCustomAction(X[i], X[i], XI[i]);
+        s.setPlaybackState(pb.setActions(PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
             | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
             .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, pos, playing ? 1f : 0f, at).build());
         Notification n = new Notification.Builder(this, "p").setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("Track " + track)
             .addAction(act("previous", "Previous")).addAction(playing ? act("pause", "Pause") : act("play", "Play")).addAction(act("next", "Next"))
+            .addAction(act("Shuffle", "Shuffle")).addAction(act("Repeat", "Repeat"))
             .setStyle(new Notification.MediaStyle().setMediaSession(s.getSessionToken()).setShowActionsInCompactView(0, 1, 2)).build();
         startForeground(1, n);
         log("STATE track=" + track + " playing=" + playing);
@@ -49,6 +56,8 @@ public class Player extends Service {
         s = new MediaSession(this, "stand");
         s.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { in("transport", "play"); }
+            @Override public void onSeekTo(long t) { in("transport", "seek" + t); }
+            @Override public void onCustomAction(String a, Bundle x) { in("transport", a); }
             @Override public void onPause() { in("transport", "pause"); }
             @Override public void onSkipToNext() { in("transport", "next"); }
             @Override public void onSkipToPrevious() { in("transport", "previous"); }
@@ -57,7 +66,7 @@ public class Player extends Service {
                 if (k.getAction() != KeyEvent.ACTION_DOWN) return true;
                 int c = k.getKeyCode();
                 in("keys", c == KeyEvent.KEYCODE_MEDIA_PLAY ? "play" : c == KeyEvent.KEYCODE_MEDIA_PAUSE ? "pause"
-                    : c == KeyEvent.KEYCODE_MEDIA_NEXT ? "next" : c == KeyEvent.KEYCODE_MEDIA_PREVIOUS ? "previous" : "key" + c);
+                    : c == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD ? "ff" : c == KeyEvent.KEYCODE_MEDIA_REWIND ? "rew" : c == KeyEvent.KEYCODE_MEDIA_NEXT ? "next" : c == KeyEvent.KEYCODE_MEDIA_PREVIOUS ? "previous" : "key" + c);
                 return true;
             }
         }, h);
@@ -66,7 +75,7 @@ public class Player extends Service {
     @Override public int onStartCommand(Intent i, int f, int id) {
         if (i != null && i.hasExtra("mode")) { mode = i.getStringExtra("mode"); publish(); }
         else if (i != null && i.getAction() != null) {
-            if (mode.equals("notif")) apply("notif", i.getAction()); else log("IGNORED notif " + i.getAction());
+            if (mode.equals("notif") || i.getAction().equals("Shuffle") || i.getAction().equals("Repeat")) apply("notif", i.getAction()); else log("IGNORED notif " + i.getAction());
         }
         return START_NOT_STICKY;
     }
