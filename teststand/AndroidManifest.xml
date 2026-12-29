@@ -4,6 +4,7 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
   <application android:label="Stand-in player">
+    <service android:name="stand.Live" android:exported="true" android:foregroundServiceType="mediaPlayback"/>
     <service android:name="stand.Player" android:exported="true" android:foregroundServiceType="mediaPlayback"/>
   </application>
 </manifest>

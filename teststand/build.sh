@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # build.sh <package> <out.apk>
 set -euo pipefail
-D="$(cd "$(dirname "$0")" && pwd)"; W=$(mktemp -d); BT=$ANDROID_HOME/build-tools/35.0.0; JAR=$ANDROID_HOME/platforms/android-35/android.jar
+D="$(cd "$(dirname "$0")" && pwd)"; W=$(mktemp -d); BT=$ANDROID_HOME/build-tools/35.0.0; JAR=$ANDROID_HOME/platforms/android-36/android.jar
 sed "s/PKG/$1/" "$D/AndroidManifest.xml" > "$W/AndroidManifest.xml"
 "$BT/aapt2" link -o "$W/b.apk" -I "$JAR" --manifest "$W/AndroidManifest.xml" --min-sdk-version 30 --target-sdk-version 34
 mkdir "$W/c" "$W/d"; javac -source 17 -target 17 -Xlint:-options -cp "$JAR" -d "$W/c" "$D"/src/stand/*.java

@@ -1,5 +1,5 @@
 name: test-controls
-on: { push: { branches: [test-apple-music-controls], paths: ["src/**", "teststand/run.py"] } }
+on: { push: { branches: [test-apple-music-controls], paths: ["teststand/run.py"] } }
 permissions: { contents: read }
 jobs:
   test:
@@ -11,7 +11,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - name: Build
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;35.0.0" "platforms;android-35" >/dev/null
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;35.0.0" "platforms;android-35" "platforms;android-36" >/dev/null
           ANDROID_SDK=$ANDROID_HOME ./build.sh
           mkdir -p result && cp out/aligned.apk result/LockClock-unsigned.apk && cp $ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar result/
           cp app.apk new.apk
