@@ -1,0 +1,14 @@
+prev.apk fresh install: access at once False 3 s later True card True 
+prev.apk fresh install: access at once False 3 s later True card True 
+prev.apk fresh install: access at once True 3 s later False card False  after giving access again: True
+prev.apk fresh install: access at once False 3 s later True card True 
+new.apk fresh install: access at once True 3 s later True card True 
+new.apk fresh install: access at once False 3 s later True card True 
+new.apk fresh install: access at once False 3 s later True card True 
+new.apk fresh install: access at once False 3 s later True card True 
+new.apk update over the other: access True card True
+prev.apk update over the other: access True card True
+new.apk update over the other: access True card True
+prev.apk update over the other: access True card True
+new.apk update over the other: access True card True
+missing although it had access: 0
