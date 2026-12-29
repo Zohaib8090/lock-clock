@@ -101,7 +101,7 @@ public class LiveCard extends LinearLayout {
             ch.start();
             col.addView(ch);
         }
-        if (it.max > 0 || it.timerTotal > 0 || it.timerPaused) {
+        if ((it.max > 0 && !it.indeterminate) || it.timerTotal > 0 || it.timerPaused) {
             final ProgressBar pb = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
             if (it.timerPaused && it.timerTotal > 0) {
                 pb.setMax(1000);
@@ -122,6 +122,8 @@ public class LiveCard extends LinearLayout {
             pb.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.ACCENT));
             pb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Ui.LINE));
             col.addView(pb, Ui.lp(-1, Ui.dp(c, 4), Ui.dp(c, 6)));
+        } else if (it.indeterminate) { // busy, but the app gives no percentage
+            col.addView(new SweepBar(c), Ui.lp(-1, Ui.dp(c, 4), Ui.dp(c, 6)));
         }
         if (showButtons && !it.actions.isEmpty()) { // the notification's own buttons, e.g. Hang up and Mute
             LinearLayout buttons = Ui.row(c);

@@ -48,6 +48,8 @@ public class MediaNotificationListener extends NotificationListenerService {
         Drawable icon;
         String key = "", app = "", title = "", text = "";
         int progress, max;
+        /** Busy with no known percentage: the bar should just keep moving. */
+        boolean indeterminate;
         long when;
         /** Shows a running timer from this time (ms since epoch), counting up, or down to it. */
         long chrono;
@@ -287,6 +289,7 @@ public class MediaNotificationListener extends NotificationListenerService {
                 }
                 it.max = n.extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0);
                 it.progress = n.extras.getInt(Notification.EXTRA_PROGRESS, 0);
+                it.indeterminate = n.extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE);
                 if (samsungLive(n)) samsungTimer(it, n, sbn);
                 android.graphics.drawable.Icon ic = n.getSmallIcon();
                 Drawable d = ic == null ? null : ic.loadDrawable(c);
