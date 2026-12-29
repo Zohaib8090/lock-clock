@@ -197,14 +197,7 @@ final class PlayerButtons {
             long before = position(c), at = SystemClock.elapsedRealtime();
             boolean playing = playing(c);
             key(c, forward ? KeyEvent.KEYCODE_MEDIA_FAST_FORWARD : KeyEvent.KEYCODE_MEDIA_REWIND);
-            later(SEEK_CHECK_MS, () -> {
-                long step = position(c) - before - (playing ? SystemClock.elapsedRealtime() - at : 0);
-                if (!forward) step = -step;
-                // Rewinding close to the start is cut short, so that says nothing about a full step
-                boolean cut = !forward && step > 1000 && position(c) < 2000;
-                if (!cut) (forward ? AHEAD : BACK).put(pkg, step > 1000 ? Math.round(step / 1000.0) * 1000 : 0);
-                seekByKeys(c, round + 1, done);
-            });
+            measureStep(c, forward, before, at, playing, false, round, done);
             return;
         }
         int[] n = steps(delta, ahead == null ? 0 : ahead, back == null ? 0 : back, position(c), duration(c));
@@ -213,6 +206,23 @@ final class PlayerButtons {
             return;
         }
         sendSteps(c, n[0], n[1], () -> later(SEEK_CHECK_MS, () -> seekByKeys(c, round + 1, done)));
+    }
+
+    /** Notes how far the key just sent moved the song. A slow player gets a second look before it counts as dead. */
+    private void measureStep(MediaController c, boolean forward, long before, long at, boolean playing, boolean last,
+                             int round, Consumer<Boolean> done) {
+        later(last ? 1800 : SEEK_CHECK_MS, () -> {
+            long step = position(c) - before - (playing(c) && playing ? SystemClock.elapsedRealtime() - at : 0);
+            if (!forward) step = -step;
+            if (step <= 1000 && !last) {
+                measureStep(c, forward, before, at, playing, true, round, done);
+                return;
+            }
+            // Rewinding close to the start is cut short, so that says nothing about a full step
+            boolean cut = !forward && step > 1000 && position(c) < 2000;
+            if (!cut) (forward ? AHEAD : BACK).put(c.getPackageName(), step > 1000 ? Math.round(step / 1000.0) * 1000 : 0L);
+            seekByKeys(c, round + 1, done);
+        });
     }
 
     /** How many fast-forward and rewind presses land nearest, without running past the end of the song. */
