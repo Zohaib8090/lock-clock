@@ -67,7 +67,7 @@ check('extras, once each',obeyed()[-5:]==['Favorite','Shuffle','Repeat','Autopla
 print('== player that ignores other apps, takes keys'); start(A,PL,'keys'); seek(A,.6,'seek forward',7); seek(A,.8,'seek forward again',6); seek(A,.25,'seek back',7); shot('extras_keys_before')
 tapx(1); check('shuffle by its notification',obeyed()[-1:]==['Shuffle'],obeyed()[-3:]); check('row kept',len(buttons()[0])==8)
 tapx(0); check('favorite taken off (player refuses)',len(buttons()[0])==7,len(buttons()[0])); shot('extras_keys_after')
-tapx(3); tapx(2); check('play and pause',obeyed()[-2:]==['next','pause'] or obeyed()[-2:]==['next','play'],obeyed()[-3:])
+tapx(3); tapx(2); check('pause and previous',obeyed()[-2:]==['pause','previous'],obeyed()[-3:])
 print('== same, and refuses fast-forward'); start(A,PL,'keysnoff'); check('favorite stays off',len(buttons()[0])==7); seek(A,.6,'song not moved',7,works=False); shot('extras_noseek')
 seek(A,.6,'bar is only a display now',3,works=False); check('no keys sent for it',sum('ff' in l for l in log())==1,[l for l in log() if 'ff' in l])
 print('== real Media3 player that rejects other apps'); print(adb('uninstall',A).strip(),adb('install','-g','m3.apk').strip()[-60:]); install('new.apk')
