@@ -54,7 +54,7 @@ public class MusicCard extends LinearLayout {
     private final FlowLayout overflow;
     private String extrasKey = "";
     private MediaController controller;
-    private final PlayerButtons buttons = new PlayerButtons(handler);
+    private final PlayerButtons buttons;
     private boolean running;
     private long duration;
     private boolean lastPlaying;
@@ -81,6 +81,7 @@ public class MusicCard extends LinearLayout {
 
     public MusicCard(Context c) {
         super(c);
+        buttons = new PlayerButtons(c.getApplicationContext(), handler);
         setOrientation(VERTICAL);
         setBackground(Ui.shape(c, Ui.SURFACE, 28, Ui.LINE));
         setPadding(Ui.dp(c, 14), Ui.dp(c, 12), Ui.dp(c, 14), Ui.dp(c, 10));
@@ -143,7 +144,12 @@ public class MusicCard extends LinearLayout {
         bar.setOnScrub((f, commit) -> {
             if (duration <= 0) return;
             elapsed.setText(fmt((long) (duration * f)));
-            if (commit && controller != null) controller.getTransportControls().seekTo((long) (duration * f));
+            if (commit && controller != null) {
+                buttons.seek(controller, (long) (duration * f), ok -> {
+                    if (!ok) notAllowed("move the song");
+                    render();
+                });
+            }
         });
 
         // One control row: [player buttons] prev play next [player buttons]
@@ -313,7 +319,7 @@ public class MusicCard extends LinearLayout {
         play.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
         miniPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
         play.setContentDescription(playing ? "Pause" : "Play");
-        bar.setSeekable(s != null && (s.getActions() & PlaybackState.ACTION_SEEK_TO) != 0);
+        bar.setSeekable(s != null && (s.getActions() & PlaybackState.ACTION_SEEK_TO) != 0 && buttons.canSeek(controller));
         rebuildExtras(s);
         updateProgress();
     }
@@ -337,7 +343,7 @@ public class MusicCard extends LinearLayout {
         List<PlaybackState.CustomAction> shown = new ArrayList<>();
         for (PlaybackState.CustomAction a : acts) {
             Prefs.noteAction(c, pkg, a.getAction(), String.valueOf(a.getName()));
-            if (!Prefs.actionHidden(c, pkg, a.getAction())) shown.add(a);
+            if (!Prefs.actionHidden(c, pkg, a.getAction()) && buttons.canPress(controller, a)) shown.add(a);
         }
         // Up to three on each side of the transport buttons; any more go on a second line.
         int onSides = Math.min(shown.size(), 6);
@@ -374,9 +380,24 @@ public class MusicCard extends LinearLayout {
         }
         v.setContentDescription(a.getName());
         v.setOnClickListener(x -> {
-            if (controller != null) controller.getTransportControls().sendCustomAction(a, null);
+            if (controller == null) return;
+            buttons.pressExtra(controller, a, () -> {
+                notAllowed("use " + a.getName());
+                extrasKey = ""; // rebuild the row without it
+                render();
+            });
         });
         return v;
+    }
+
+    /** Says why a control just disappeared from the card. */
+    private void notAllowed(String what) {
+        String app = "This player";
+        try {
+            app = getContext().getPackageManager().getApplicationLabel(
+                    getContext().getPackageManager().getApplicationInfo(controller.getPackageName(), 0)).toString();
+        } catch (Exception ignored) {}
+        android.widget.Toast.makeText(getContext(), app + " doesn't let other apps " + what, android.widget.Toast.LENGTH_LONG).show();
     }
 
     private static int blend(int a, int b, float t) {
@@ -455,6 +476,7 @@ public class MusicCard extends LinearLayout {
                 pos += (long) ((SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
             }
         }
+        if (buttons.seekTarget() >= 0) pos = buttons.seekTarget(); // still on its way there
         if (duration > 0) pos = Math.min(pos, duration);
         bar.setProgress(duration > 0 ? pos / (float) duration : 0f);
         elapsed.setText(fmt(pos));

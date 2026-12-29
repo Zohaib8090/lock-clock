@@ -195,6 +195,33 @@ final class Prefs {
         p(c).edit().putString(HIDDEN, android.text.TextUtils.join("\n", l)).apply();
     }
 
+    /**
+     * Things a player will not let other apps do ("seek", or one of its extra buttons), as
+     * "package|version|what". A new version of the player gets a fresh try.
+     */
+    private static final String NO_WAY = "noWay";
+
+    static boolean noWay(Context c, String pkg, String what) {
+        java.util.List<String> l = lines(c, NO_WAY);
+        return !l.isEmpty() && l.contains(pkg + "|" + version(c, pkg) + "|" + what);
+    }
+
+    static void setNoWay(Context c, String pkg, String what) {
+        java.util.List<String> l = lines(c, NO_WAY);
+        String v = pkg + "|" + version(c, pkg) + "|";
+        l.removeIf(e -> e.startsWith(pkg + "|") && !e.startsWith(v)); // left over from an older version
+        if (!l.contains(v + what)) l.add(v + what);
+        p(c).edit().putString(NO_WAY, android.text.TextUtils.join("\n", l)).apply();
+    }
+
+    private static long version(Context c, String pkg) {
+        try {
+            return c.getPackageManager().getPackageInfo(pkg, 0).getLongVersionCode();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     /** Remembers a player button so the settings screen can list it later. */
     static void noteAction(Context c, String pkg, String action, String name) {
         java.util.List<String> l = lines(c, SEEN);
