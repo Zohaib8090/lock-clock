@@ -9,6 +9,8 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 ### Fixed
 - Play, pause, next and previous on the music card now reach Apple Music, which ignores the usual
   controls from other apps
+- Live cards: the progress bar now moves for apps that are busy but give no percentage; it used to
+  stay empty, or not show at all
 
 ## [1.3] - 2026-12-15
 
