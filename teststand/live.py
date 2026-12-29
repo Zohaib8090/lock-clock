@@ -34,7 +34,11 @@ def scenario(app,kind,want):
     time.sleep(1); sh('logcat -c')
     sh('am start-foreground-service -n %s/stand.Live --es kind %s'%(N,kind)); time.sleep(.5)
     sh('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard'); sh('am start -n '+P+'/.ClockActivity'); time.sleep(5)
-    t,box=bar(); fs=[]
+    fs=[]
+    for _ in range(8): # the card is rebuilt on each update: wait for a laid-out one
+        t,box=bar()
+        if box is None or (box[2]>box[0] and box[3]>box[1]): break
+        time.sleep(.2)
     if box:
         f0,t0=frames(),time.time()
         for i in range(5):
@@ -53,7 +57,7 @@ def install(apk):
     sh('cmd notification allow_listener %s/%s.MediaNotificationListener'%(P,P)); sh('appops set %s SYSTEM_ALERT_WINDOW allow'%P)
 adb('root'); time.sleep(3); adb('wait-for-device'); sh('svc power stayon true; settings put system screen_off_timeout 1800000; settings put secure immersive_mode_confirmations confirmed')
 print(adb('install','-g','normal.apk').strip()[-60:]); res=[]
-install('old.apk')
+install('old.apk'); scenario('warmup','busy100','frozen'); time.sleep(25) # let the fresh emulator settle
 for k,w in (('busy100','frozen'),('busy0','none'),('style_busy','frozen'),('percent','grows')): res.append(scenario('old',k,w))
 install('new.apk')
 for k,w in (('busy100','sweeps'),('busy0','sweeps'),('busy_updates','sweeps'),('style_busy','sweeps'),('percent','grows'),('style','grows'),
