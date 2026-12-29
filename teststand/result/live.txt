@@ -1,22 +1,23 @@
-in 9174 ms
+in 8096 ms
 All files should be loaded. Notifying the device.
 old.apk Performing Streamed Install
 Success
-old busy100 bar: None lit %: [] fps: - [': busy100 max=100 progress=0 busy=true'] want frozen FAIL
-old busy0 bar: ProgressBar lit %: [(0, 75), (0, 0), (0, 0), (0, 0), (0, 0)] fps: 1.5 [': busy0 max=0 progress=0 busy=true'] want none FAIL
-old style_busy bar: ProgressBar lit %: [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0)] fps: 1.5 [': style_busy max=100 progress=0 busy=true'] want frozen PASS
-old percent bar: ProgressBar lit %: [(0, 42), (0, 42), (0, 50), (0, 58), (0, 66)] fps: 2.3 [': percent max=100 progress=10 busy=false'] want grows PASS
+warmup busy100 bar: ProgressBar lit %: [(0, 75), (0, 75), (0, 75), (0, 75), (0, 0)] fps: 1.5 [': busy100 max=100 progress=0 busy=true'] want frozen FAIL
+old busy100 bar: ProgressBar lit %: [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0)] fps: 2.6 [': busy100 max=100 progress=0 busy=true'] want frozen PASS
+old busy0 bar: None lit %: [] fps: - [': busy0 max=0 progress=0 busy=true'] want none PASS
+old style_busy bar: ProgressBar lit %: [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0)] fps: 1.3 [': style_busy max=100 progress=0 busy=true'] want frozen PASS
+old percent bar: ProgressBar lit %: [(0, 50), (0, 66), (0, 74), (0, 82), (0, 90)] fps: 2.3 [': percent max=100 progress=10 busy=false'] want grows PASS
 new.apk Performing Streamed Install
 Success
-new busy100 bar: SweepBar lit %: [(19, 49), (94, 100), (26, 56), (0, 1), (42, 72)] fps: 16.0 [': busy100 max=100 progress=0 busy=true'] want sweeps PASS
-new busy0 bar: SweepBar lit %: [(27, 57), (0, 7), (51, 81), (0, 19), (72, 100)] fps: 15.9 [': busy0 max=0 progress=0 busy=true'] want sweeps PASS
-new busy_updates bar: SweepBar lit %: [(0, 0), (0, 0), (0, 0), (0, 0), (0, 0)] fps: 15.9 [': busy_updates max=100 progress=0 busy=true'] want sweeps FAIL
-new style_busy bar: SweepBar lit %: [(87, 100), (3, 32), (50, 80), (94, 100), (12, 42)] fps: 15.8 [': style_busy max=100 progress=0 busy=true'] want sweeps PASS
-new percent bar: ProgressBar lit %: [(0, 50), (0, 58), (0, 66), (0, 66), (0, 74)] fps: 2.2 [': percent max=100 progress=10 busy=false'] want grows PASS
-new style bar: ProgressBar lit %: [(0, 42), (0, 50), (0, 58), (0, 66), (0, 66)] fps: 2.5 [': style max=100 progress=10 busy=false'] want grows PASS
-new style_segments bar: ProgressBar lit %: [(0, 50), (0, 50), (0, 58), (0, 66), (0, 74)] fps: 2.2 [': style_segments max=100 progress=10 busy=false'] want grows PASS
-new timer bar: ProgressBar lit %: [(0, 8), (0, 10), (0, 12), (0, 12), (0, 13)] fps: 2.5 [': timer max=null progress=null busy=null'] want grows PASS
-new timer_paused bar: ProgressBar lit %: [(0, 5), (0, 5), (0, 5), (0, 5), (0, 5)] fps: 1.4 [': timer_paused max=null progress=null busy=null'] want frozen PASS
+new busy100 bar: SweepBar lit %: [(0, 14), (78, 100), (50, 80), (11, 41), (0, 13)] fps: 15.6 [': busy100 max=100 progress=0 busy=true'] want sweeps PASS
+new busy0 bar: SweepBar lit %: [(12, 41), (72, 100), (0, 28), (48, 78), (0, 1)] fps: 16.2 [': busy0 max=0 progress=0 busy=true'] want sweeps PASS
+new busy_updates bar: SweepBar lit %: [(55, 85), (0, 26), (73, 100), (20, 50), (86, 100)] fps: 16.6 [': busy_updates max=100 progress=0 busy=true'] want sweeps PASS
+new style_busy bar: SweepBar lit %: [(47, 77), (96, 100), (20, 50), (73, 100), (2, 32)] fps: 16.4 [': style_busy max=100 progress=0 busy=true'] want sweeps PASS
+new percent bar: ProgressBar lit %: [(0, 50), (0, 58), (0, 58), (0, 66), (0, 74)] fps: 2.0 [': percent max=100 progress=10 busy=false'] want grows PASS
+new style bar: ProgressBar lit %: [(0, 50), (0, 58), (0, 66), (0, 66), (0, 74)] fps: 2.3 [': style max=100 progress=10 busy=false'] want grows PASS
+new style_segments bar: ProgressBar lit %: [(0, 50), (0, 58), (0, 66), (0, 66), (0, 74)] fps: 2.2 [': style_segments max=100 progress=10 busy=false'] want grows PASS
+new timer bar: ProgressBar lit %: [(0, 8), (0, 10), (0, 10), (0, 12), (0, 13)] fps: 2.3 [': timer max=null progress=null busy=null'] want grows PASS
+new timer_paused bar: ProgressBar lit %: [(0, 5), (0, 5), (0, 5), (0, 5), (0, 5)] fps: 1.3 [': timer_paused max=null progress=null busy=null'] want frozen PASS
 new call bar: None lit %: [] fps: - [': call max=null progress=null busy=null'] want none PASS
 new navigation bar: None lit %: [] fps: - [': navigation max=null progress=null busy=null'] want none PASS
 CRASH: 
