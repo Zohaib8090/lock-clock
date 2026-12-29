@@ -9,6 +9,7 @@
 
 package com.zohaib.lockclock;
 
+import android.content.Context;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.media.session.PlaybackState;
@@ -21,6 +22,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * Sends play, pause, next and previous to a player, and checks that it listened.
@@ -28,6 +30,11 @@ import java.util.Set;
  * Most players (Spotify...) obey the session's transport controls. Apple Music ignores those when
  * they come from another app, so it gets headset-style media keys instead. If a player does nothing,
  * the next way is tried, and the one that worked is remembered until the app restarts.
+ *
+ * Those players also ignore seeking and their own extra buttons (shuffle, repeat, favourite...) from
+ * other apps. Seeking is then done with rewind and fast-forward keys, and an extra button is pressed
+ * on the player's own notification. What cannot be done at all is remembered, so the card can stop
+ * offering it, until the player app is updated.
  */
 final class PlayerButtons {
     static final int PLAY = 0, PAUSE = 1, NEXT = 2, PREVIOUS = 3;
@@ -45,10 +52,41 @@ final class PlayerButtons {
         UNSURE.add(APPLE_MUSIC);
     }
 
+    /** What is remembered as impossible for a player when it is not one of its extra buttons. */
+    static final String SEEK = "seek";
+    private static final long SEEK_CHECK_MS = 900, STEP_GAP_MS = 60;
+    private static final int MAX_STEPS = 60, MAX_ROUNDS = 6;
+    /** How far one fast-forward / rewind key moves each player, in ms; 0 if it does nothing. */
+    private static final Map<String, Long> AHEAD = new HashMap<>(), BACK = new HashMap<>();
+    /** Players that ignored a normal seek, so the keys are used right away. */
+    private static final Set<String> SEEK_BY_KEYS = new HashSet<>();
+
+    private final Context context;
     private final Handler handler;
     private Runnable check;
+    /** Where a seek in progress is heading, or -1. */
+    private long seekTarget = -1;
+    private String seekTrack = "";
 
-    PlayerButtons(Handler h) { handler = h; }
+    PlayerButtons(Context c, Handler h) {
+        context = c;
+        handler = h;
+    }
+
+    /** False once this player is known to ignore the usual controls from other apps. */
+    private static boolean obeysApps(String pkg) {
+        Integer way = WAY.get(pkg);
+        return way == null || way == TRANSPORT;
+    }
+
+    /** Where the bar should stay while a seek is still being carried out, or -1. */
+    long seekTarget() { return seekTarget; }
+
+    boolean canSeek(MediaController c) { return !Prefs.noWay(context, c.getPackageName(), SEEK); }
+
+    boolean canPress(MediaController c, PlaybackState.CustomAction a) {
+        return !Prefs.noWay(context, c.getPackageName(), a.getAction()) || MediaNotificationListener.hasExtraButton(c, a);
+    }
 
     void press(MediaController c, int button) {
         cancel();
@@ -60,7 +98,172 @@ final class PlayerButtons {
     void cancel() {
         if (check != null) handler.removeCallbacks(check);
         check = null;
+        seekTarget = -1;
     }
+
+    private void later(long ms, Runnable r) {
+        check = () -> { check = null; r.run(); };
+        handler.postDelayed(check, ms);
+    }
+
+    // ---- The player's own extra buttons ----
+
+    /** Presses one of the player's extra buttons. {@code noWay} runs if this player will not take it from us. */
+    void pressExtra(MediaController c, PlaybackState.CustomAction a, Runnable noWay) {
+        cancel();
+        String pkg = c.getPackageName();
+        if (!obeysApps(pkg) && MediaNotificationListener.pressExtraButton(c, a)) return;
+        String before = extrasState(c);
+        c.getTransportControls().sendCustomAction(a, null);
+        if (obeysApps(pkg)) return;
+        later(2000, () -> {
+            if (!before.equals(extrasState(c))) return; // it reacted after all
+            Prefs.setNoWay(context, pkg, a.getAction());
+            noWay.run();
+        });
+    }
+
+    /** What would change if an extra button did something: the buttons' looks, the track or the state. */
+    private static String extrasState(MediaController c) {
+        PlaybackState s = c.getPlaybackState();
+        StringBuilder b = new StringBuilder(Snapshot.track(c));
+        if (s != null) {
+            b.append('|').append(s.getState());
+            for (PlaybackState.CustomAction a : s.getCustomActions()) {
+                b.append('|').append(a.getAction()).append(a.getName()).append(a.getIcon());
+            }
+        }
+        return b.toString();
+    }
+
+    // ---- Seeking ----
+
+    /** Moves the song to this position. {@code done} gets false if this player cannot be moved by us. */
+    void seek(MediaController c, long target, Consumer<Boolean> done) {
+        cancel();
+        String pkg = c.getPackageName();
+        if (obeysApps(pkg)) {
+            c.getTransportControls().seekTo(target);
+            return;
+        }
+        seekTarget = target;
+        seekTrack = Snapshot.track(c);
+        if (SEEK_BY_KEYS.contains(pkg)) {
+            seekByKeys(c, 0, done);
+            return;
+        }
+        long from = position(c);
+        c.getTransportControls().seekTo(target);
+        later(SEEK_CHECK_MS, () -> {
+            long moved = position(c) - from;
+            if (Math.abs(position(c) - target) < 2500 && Math.abs(target - from) > 2500 || Math.abs(moved) > 2500) {
+                finishSeek(done, true);
+                return;
+            }
+            if (Math.abs(target - from) > 4000) SEEK_BY_KEYS.add(pkg); // a shorter move proves nothing
+            seekByKeys(c, 0, done);
+        });
+    }
+
+    private void finishSeek(Consumer<Boolean> done, boolean ok) {
+        seekTarget = -1;
+        done.accept(ok);
+    }
+
+    /**
+     * Gets as close to the target as whole fast-forward and rewind steps allow. How far a step goes
+     * is up to the player, so the first press of each key is measured.
+     */
+    private void seekByKeys(MediaController c, int round, Consumer<Boolean> done) {
+        String pkg = c.getPackageName();
+        long delta = seekTarget - position(c);
+        Long ahead = AHEAD.get(pkg), back = BACK.get(pkg);
+        if ((ahead != null && ahead == 0) || (back != null && back == 0)) { // it ignores these keys too
+            Prefs.setNoWay(context, pkg, SEEK);
+            finishSeek(done, false);
+            return;
+        }
+        if (round >= MAX_ROUNDS || Math.abs(delta) < 2500 || !seekTrack.equals(Snapshot.track(c))) {
+            finishSeek(done, true);
+            return;
+        }
+        boolean forward = delta > 0;
+        if ((forward ? ahead : back) == null) { // measure this key
+            long left = duration(c) - position(c);
+            if (forward && left > 0 && left < 35_000) { // an unknown step could run past the end of the song
+                finishSeek(done, true);
+                return;
+            }
+            long before = position(c), at = SystemClock.elapsedRealtime();
+            boolean playing = playing(c);
+            key(c, forward ? KeyEvent.KEYCODE_MEDIA_FAST_FORWARD : KeyEvent.KEYCODE_MEDIA_REWIND);
+            later(SEEK_CHECK_MS, () -> {
+                long step = position(c) - before - (playing ? SystemClock.elapsedRealtime() - at : 0);
+                if (!forward) step = -step;
+                // Rewinding close to the start is cut short, so that says nothing about a full step
+                boolean cut = !forward && step > 1000 && position(c) < 2000;
+                if (!cut) (forward ? AHEAD : BACK).put(pkg, step > 1000 ? Math.round(step / 1000.0) * 1000 : 0);
+                seekByKeys(c, round + 1, done);
+            });
+            return;
+        }
+        int[] n = steps(delta, ahead == null ? 0 : ahead, back == null ? 0 : back, position(c), duration(c));
+        if (n[0] + n[1] == 0) { // as close as it gets
+            finishSeek(done, true);
+            return;
+        }
+        sendSteps(c, n[0], n[1], () -> later(SEEK_CHECK_MS, () -> seekByKeys(c, round + 1, done)));
+    }
+
+    /** How many fast-forward and rewind presses land nearest, without running past the end of the song. */
+    private static int[] steps(long delta, long ahead, long back, long pos, long duration) {
+        int[] best = {0, 0};
+        long bestOff = Math.abs(delta) - 1000; // must be a clear gain
+        for (int a = 0; a <= (ahead > 0 ? MAX_STEPS : 0); a++) {
+            if (a > 0 && duration > 0 && pos + a * ahead > duration - 2000) break;
+            for (int b = 0; b <= (back > 0 ? MAX_STEPS - a : 0); b++) {
+                if (a > 0 && b * back > ahead + back) break; // more would only undo a forward step
+                long off = Math.abs(delta - a * ahead + b * back);
+                if (off < bestOff || (off == bestOff && a + b < best[0] + best[1])) {
+                    bestOff = off;
+                    best = new int[]{a, b};
+                }
+            }
+        }
+        return best;
+    }
+
+    private void sendSteps(MediaController c, int ahead, int back, Runnable then) {
+        if (ahead + back == 0) {
+            then.run();
+            return;
+        }
+        key(c, ahead > 0 ? KeyEvent.KEYCODE_MEDIA_FAST_FORWARD : KeyEvent.KEYCODE_MEDIA_REWIND);
+        later(STEP_GAP_MS, () -> sendSteps(c, ahead > 0 ? ahead - 1 : 0, ahead > 0 ? back : back - 1, then));
+    }
+
+    private static boolean key(MediaController c, int code) {
+        long now = SystemClock.uptimeMillis();
+        boolean down = c.dispatchMediaButtonEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
+        boolean up = c.dispatchMediaButtonEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
+        return down || up;
+    }
+
+    private static long position(MediaController c) {
+        return Snapshot.position(c.getPlaybackState(), SystemClock.elapsedRealtime());
+    }
+
+    private static boolean playing(MediaController c) {
+        PlaybackState s = c.getPlaybackState();
+        return s != null && s.getState() == PlaybackState.STATE_PLAYING;
+    }
+
+    private static long duration(MediaController c) {
+        MediaMetadata m = c.getMetadata();
+        return m == null ? 0 : m.getLong(MediaMetadata.METADATA_KEY_DURATION);
+    }
+
+    // ---- Play, pause and skip ----
 
     private void attempt(MediaController c, int button, int way, int tries) {
         String pkg = c.getPackageName();
@@ -92,10 +295,7 @@ final class PlayerButtons {
         if (way == KEYS) {
             int code = button == PLAY ? KeyEvent.KEYCODE_MEDIA_PLAY : button == PAUSE ? KeyEvent.KEYCODE_MEDIA_PAUSE
                     : button == NEXT ? KeyEvent.KEYCODE_MEDIA_NEXT : KeyEvent.KEYCODE_MEDIA_PREVIOUS;
-            long now = SystemClock.uptimeMillis();
-            boolean down = c.dispatchMediaButtonEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0));
-            boolean up = c.dispatchMediaButtonEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0));
-            return down || up;
+            return key(c, code);
         }
         MediaController.TransportControls t = c.getTransportControls();
         if (button == PLAY) t.play();

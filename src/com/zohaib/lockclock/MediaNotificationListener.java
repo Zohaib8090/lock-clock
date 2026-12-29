@@ -358,8 +358,7 @@ public class MediaNotificationListener extends NotificationListenerService {
         try {
             for (StatusBarNotification sbn : l.getActiveNotifications()) {
                 Notification n = sbn.getNotification();
-                if (!sbn.getPackageName().equals(c.getPackageName()) || n.actions == null
-                        || !c.getSessionToken().equals(n.extras.getParcelable(Notification.EXTRA_MEDIA_SESSION))) continue;
+                if (!playerNotification(sbn, c)) continue;
                 Notification.Action a = mediaAction(n, button);
                 if (a == null || a.actionIntent == null) continue;
                 a.actionIntent.send();
@@ -367,6 +366,51 @@ public class MediaNotificationListener extends NotificationListenerService {
             }
         } catch (RuntimeException | android.app.PendingIntent.CanceledException ignored) {}
         return false;
+    }
+
+    /** Is this extra player button (shuffle, repeat...) also on the player's own notification? */
+    static boolean hasExtraButton(android.media.session.MediaController c, android.media.session.PlaybackState.CustomAction a) {
+        return extraButton(c, a) != null;
+    }
+
+    /** Presses an extra player button on the player's own notification. False if it is not there. */
+    static boolean pressExtraButton(android.media.session.MediaController c, android.media.session.PlaybackState.CustomAction a) {
+        Notification.Action n = extraButton(c, a);
+        if (n == null) return false;
+        try {
+            n.actionIntent.send();
+            return true;
+        } catch (android.app.PendingIntent.CanceledException e) {
+            return false;
+        }
+    }
+
+    /** The notification button with the same icon or the same name as this player button. */
+    private static Notification.Action extraButton(android.media.session.MediaController c, android.media.session.PlaybackState.CustomAction a) {
+        MediaNotificationListener l = instance;
+        if (l == null) return null;
+        try {
+            for (StatusBarNotification sbn : l.getActiveNotifications()) {
+                Notification n = sbn.getNotification();
+                if (!playerNotification(sbn, c)) continue;
+                String name = String.valueOf(a.getName()).trim();
+                for (Notification.Action b : n.actions) {
+                    if (b.actionIntent != null && b.title != null && b.title.toString().trim().equalsIgnoreCase(name)) return b;
+                }
+                for (Notification.Action b : n.actions) {
+                    android.graphics.drawable.Icon i = b.getIcon();
+                    if (b.actionIntent != null && a.getIcon() != 0 && i != null
+                            && i.getType() == android.graphics.drawable.Icon.TYPE_RESOURCE && i.getResId() == a.getIcon()) return b;
+                }
+            }
+        } catch (RuntimeException ignored) {}
+        return null;
+    }
+
+    private static boolean playerNotification(StatusBarNotification sbn, android.media.session.MediaController c) {
+        Notification n = sbn.getNotification();
+        return sbn.getPackageName().equals(c.getPackageName()) && n.actions != null
+                && c.getSessionToken().equals(n.extras.getParcelable(Notification.EXTRA_MEDIA_SESSION));
     }
 
     /** Finds a media button by its name, or else by the usual order: previous, play/pause, next. */

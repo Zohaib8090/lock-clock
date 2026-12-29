@@ -9,6 +9,9 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 ### Fixed
 - Play, pause, next and previous on the music card now reach Apple Music, which ignores the usual
   controls from other apps
+- The seek bar and the player's extra buttons (shuffle, repeat, favourite and so on) now have a way to
+  reach players that ignore other apps, such as Apple Music. Seeking there goes in steps, so it lands
+  close to where you let go. A control the player does not allow is taken off the card
 - Live cards: the progress bar now moves for apps that are busy but give no percentage; it used to
   stay empty, or not show at all
 
