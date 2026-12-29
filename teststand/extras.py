@@ -28,7 +28,10 @@ def start(pkg,svc,mode):
     time.sleep(1); sh('logcat -c'); sh('am start-foreground-service -n %s/%s --es mode %s'%(pkg,svc,mode)); time.sleep(3)
     sh('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard'); show()
 def show():
-    sh('am start -n '+P+'/.ClockActivity'); time.sleep(5)
+    for _ in range(5):
+        sh('am start -n '+P+'/.ClockActivity'); time.sleep(5)
+        if any(v[0]=='MusicCard' for v in views()): break
+        print('   card not up yet:',sh('dumpsys activity activities | grep -m1 ResumedActivity').strip(),sh('logcat -d -b crash').strip()[-900:],flush=True)
     if not any(v[0]=='ScrubBar' for v in views()):
         c=[v for v in views() if v[0]=='MusicCard'][0]; sh('input tap %d %d'%(c[1]+(c[3]-c[1])//4,c[2]+25)); time.sleep(1.5)
 res=[]
