@@ -1,22 +1,85 @@
-in 3687 ms
+in 1880 ms
 All files should be loaded. Notifying the device.
 prev.apk Performing Streamed Install
 Success
 == 1.3.1 so far, player that ignores other apps
   buttons 8
-   PASS before: seek ignored from 29 s, wanted 120 s, is 35 s after 6.1 s
+   PASS before: seek ignored from 29 s, wanted 120 s, is 35 s after 5.9 s
    PASS before: shuffle ignored []
 new.apk Performing Streamed Install
 Success
 == player that obeys (like Spotify)
-Traceback (most recent call last):
-  File "/home/runner/work/lock-clock/lock-clock/teststand/extras.py", line 60, in <module>
-    print('== player that obeys (like Spotify)'); start(N,PL,'transport'); seek(N,.6,'seek',3,2500); seek(N,.1,'seek back',3,2500)
-                                                  ~~~~~^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/lock-clock/lock-clock/teststand/extras.py", line 29, in start
-    sh('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard'); show()
-                                                              ~~~~^^
-  File "/home/runner/work/lock-clock/lock-clock/teststand/extras.py", line 33, in show
-    c=[v for v in views() if v[0]=='MusicCard'][0]; sh('input tap %d %d'%(c[1]+(c[3]-c[1])//4,c[2]+25)); time.sleep(1.5)
-      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
-IndexError: list index out of range
+   PASS seek from 30 s, wanted 120 s, is 122 s after 3.6 s
+   PASS seek back from 123 s, wanted 20 s, is 23 s after 3.8 s
+   PASS extras, once each ['seek119823', 'seek20000', 'Favorite', 'Shuffle', 'Repeat', 'Autoplay', 'Create Station']
+   PASS all buttons still there 8
+   PASS one seek each 
+== player that ignores other apps, takes keys
+   PASS seek forward from 29 s, wanted 120 s, is 123 s after 8.0 s
+   PASS seek forward again from 123 s, wanted 160 s, is 165 s after 7.0 s
+   PASS seek back from 166 s, wanted 50 s, is 54 s after 7.9 s
+   PASS shuffle by its notification ['rew', 'rew', 'Shuffle']
+   PASS row kept 
+   PASS favorite taken off (player refuses) 7
+   FAIL play and pause ['Shuffle', 'pause', 'previous']
+== same, and refuses fast-forward
+   PASS favorite stays off 
+   PASS song not moved from 29 s, wanted 120 s, is 37 s after 7.7 s
+   PASS bar is only a display now from 39 s, wanted 120 s, is 42 s after 3.6 s
+   PASS no keys sent for it ['IGNORED keys ff from com.zohaib.lockclock']
+== real Media3 player that rejects other apps
+Success Performing Streamed Install
+Success
+new.apk Performing Streamed Install
+Success
+  buttons 6
+  notification ['Seek to previous item', 'Pause', 'Seek to next item', 'Favorite', 'Shuffle', 'Repeat']
+   PASS seek forward from 30 s, wanted 120 s, is 123 s after 8.7 s
+   PASS seek forward again from 124 s, wanted 160 s, is 165 s after 6.6 s
+   PASS seek back from 166 s, wanted 50 s, is 57 s after 8.7 s
+   PASS Favorite ['play', 'Favorite']
+   PASS Repeat ['play', 'Favorite', 'Repeat']
+   PASS row kept 
+   PASS pause ['Repeat', 'pause']
+     CONNECT com.apple.android.music true
+     OBEY m3 play
+     CONNECT com.zohaib.lockclock false
+     MOVED 32350 -> 47338
+     MOVED 48217 -> 63217
+     MOVED 63217 -> 78217
+     MOVED 78217 -> 93217
+     MOVED 93217 -> 108217
+     MOVED 108217 -> 123217
+     MOVED 124183 -> 119183
+     MOVED 124929 -> 139929
+     MOVED 139929 -> 154929
+     MOVED 155064 -> 170064
+     MOVED 170083 -> 165083
+     MOVED 165083 -> 160083
+     MOVED 166556 -> 161556
+     MOVED 161660 -> 156649
+     MOVED 156649 -> 151649
+     MOVED 151649 -> 146649
+     MOVED 146649 -> 141649
+     MOVED 141792 -> 136792
+     MOVED 136792 -> 131792
+     MOVED 131792 -> 126792
+     MOVED 126792 -> 121792
+     MOVED 121792 -> 116792
+     MOVED 116792 -> 111792
+     MOVED 111792 -> 106792
+     MOVED 106792 -> 101792
+     MOVED 101792 -> 96792
+     MOVED 96792 -> 91792
+     MOVED 91792 -> 86792
+     MOVED 86792 -> 81792
+     MOVED 81792 -> 76792
+     MOVED 76792 -> 71792
+     MOVED 71792 -> 66792
+     MOVED 66792 -> 61792
+     MOVED 61792 -> 56792
+     MOVED 56792 -> 51792
+     OBEY m3 Favorite
+     OBEY m3 Repeat
+     OBEY m3 pause
+CRASH: 
