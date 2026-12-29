@@ -31,7 +31,9 @@ def show():
     for _ in range(5):
         sh('am start -n '+P+'/.ClockActivity'); time.sleep(5)
         if any(v[0]=='MusicCard' for v in views()): break
-        print('   card not up yet:',sh('dumpsys activity activities | grep -m1 ResumedActivity').strip(),sh('logcat -d -b crash').strip()[-900:],flush=True)
+        on=P in sh('settings get secure enabled_notification_listeners')
+        print('   card not up yet; notification access:',on,'crash:',sh('logcat -d -b crash').strip()[-900:],flush=True)
+        if not on: sh('cmd notification allow_listener %s/%s.MediaNotificationListener'%(P,P)) # the uninstall's clean-up took it away again
     if not any(v[0]=='ScrubBar' for v in views()):
         c=[v for v in views() if v[0]=='MusicCard'][0]; sh('input tap %d %d'%(c[1]+(c[3]-c[1])//4,c[2]+25)); time.sleep(1.5)
 res=[]
