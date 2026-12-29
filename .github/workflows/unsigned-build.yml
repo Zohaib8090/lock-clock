@@ -1,5 +1,5 @@
 name: unsigned-build
-on: { push: { branches: [test-apple-music-controls], paths: [".github/workflows/unsigned-build.yml"] } }
+on: { push: { branches: [test-apple-music-controls], paths: [".github/workflows/unsigned-build.yml", "VERSION"] } }
 permissions: { contents: write }
 jobs:
   build:
