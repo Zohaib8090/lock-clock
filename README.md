@@ -8,7 +8,7 @@ player and a charging display underneath.
 ![Android 11+](https://img.shields.io/badge/Android-11%2B-3DDC84.svg)
 ![No ads, no tracking](https://img.shields.io/badge/ads%20%26%20tracking-none-lightgrey.svg)
 
-Version 1.3. Built and tested on a Samsung Galaxy A26 (Android 17, One UI). It should work on other Android 11+
+Version 1.3.1. Built and tested on a Samsung Galaxy A26 (Android 17, One UI). It should work on other Android 11+
 phones, but that is untested; see [Known limitations](#known-limitations).
 
 ## Download

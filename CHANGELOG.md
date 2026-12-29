@@ -4,6 +4,12 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-29
+
+### Fixed
+- Play, pause, next and previous on the music card now reach Apple Music, which ignores the usual
+  controls from other apps
+
 ## [1.3] - 2026-12-15
 
 ### Added
