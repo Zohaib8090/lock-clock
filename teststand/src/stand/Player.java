@@ -12,13 +12,19 @@ public class Player extends Service {
     final Handler h = new Handler(Looper.getMainLooper());
     void log(String m) { Log.i("STAND", m); }
     long now() { return playing ? pos + SystemClock.elapsedRealtime() - at : pos; }
+    boolean late;
+    boolean pending() { return late; }
+    long shown, shownAt, real = -1, realAt;
     void apply(String how, String cmd) {
+        shown = pos; shownAt = at;
+        if (mode.equals("keyslate") && pending()) { pos = real; at = realAt; }
         log("OBEY " + how + " " + cmd);
         pos = now(); at = SystemClock.elapsedRealtime();
         if (cmd.equals("play")) playing = true; if (cmd.equals("pause")) playing = false;
         if (cmd.equals("next")) { track++; pos = 0; } if (cmd.equals("previous")) { track--; pos = 0; }
         if (cmd.equals("ff")) pos = Math.min(200000, pos + 15000); if (cmd.equals("rew")) pos = Math.max(0, pos - 5000);
         if (cmd.startsWith("seek")) pos = Long.parseLong(cmd.substring(4));
+        if (mode.equals("keyslate") && (cmd.equals("ff") || cmd.equals("rew"))) { final long q = pos, qa = at; pos = shown; at = shownAt; h.removeCallbacksAndMessages("late"); real = q; realAt = qa; late = true; h.postDelayed(() -> { pos = real; at = realAt; late = false; publish(); }, "late", 4000); return; }
         publish();
     }
     static final String[] X = {"Favorite", "Shuffle", "Repeat", "Autoplay", "Create Station"};
