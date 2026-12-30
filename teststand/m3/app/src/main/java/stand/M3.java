@@ -32,17 +32,19 @@ public class M3 extends MediaSessionService {
         for (int i = 0; i < 3; i++) l.add(new CommandButton.Builder(ICONS[i]).setDisplayName(NAMES[i]).setSessionCommand(new SessionCommand("x." + NAMES[i], Bundle.EMPTY)).build());
         s = new MediaSession.Builder(this, p).setMediaButtonPreferences(l.build()).setCallback(new MediaSession.Callback() {
             @Override public MediaSession.ConnectionResult onConnect(MediaSession session, MediaSession.ControllerInfo c) {
-                if (mode.equals("default")) { // exactly what Media3 does when an app adds nothing of its own
-                    MediaSession.ConnectionResult r = MediaSession.Callback.super.onConnect(session, c);
-                    log("CONNECT " + c.getPackageName() + " trusted=" + c.isTrusted() + " seek=" + r.availablePlayerCommands.contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM));
-                    return r;
-                }
+                if (mode.equals("default")) return MediaSession.Callback.super.onConnect(session, c); // "not overridden", so the one below decides
                 boolean ok = session.isMediaNotificationController(c) || c.getPackageName().equals(getPackageName()) || c.getPackageName().equals("com.android.systemui");
                 log("CONNECT " + c.getPackageName() + " " + ok);
                 if (!ok) return MediaSession.ConnectionResult.reject();
                 SessionCommands.Builder b = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon();
                 for (String n : NAMES) b.add(new SessionCommand("x." + n, Bundle.EMPTY));
                 return new MediaSession.ConnectionResult.AcceptedResultBuilder(session).setAvailableSessionCommands(b.build()).build();
+            }
+            @Override public ListenableFuture<MediaSession.ConnectionResult> onConnectAsync(MediaSession session, MediaSession.ControllerInfo c) {
+                // exactly what Media3 does when an app adds nothing of its own
+                MediaSession.ConnectionResult r = new MediaSession.ConnectionResult.AcceptedResultBuilder(session, c).build();
+                log("CONNECT " + c.getPackageName() + " trusted=" + c.isTrusted() + " seek=" + r.availablePlayerCommands.contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM));
+                return Futures.immediateFuture(r);
             }
             @Override public ListenableFuture<SessionResult> onCustomCommand(MediaSession session, MediaSession.ControllerInfo c, SessionCommand cmd, Bundle a) {
                 log("OBEY m3 " + cmd.customAction.substring(2));
