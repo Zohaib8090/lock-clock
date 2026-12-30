@@ -3,7 +3,7 @@ MEDIA SESSION SERVICE (dumpsys media_session)
 7 sessions listeners.
 Global priority session is com.android.server.telecom/HeadsetMediaButton/1 (userId=0)
   HeadsetMediaButton com.android.server.telecom/HeadsetMediaButton/1 (userId=0)
-    ownerPid=620, ownerUid=1000, userId=0
+    ownerPid=631, ownerUid=1000, userId=0
     package=com.android.server.telecom
     launchIntent=null
     mediaButtonReceiver=null
@@ -26,18 +26,18 @@ Record for full_user=0
   OnMediaKeyEventSessionChangedListener: added 1 listener(s)
     from com.android.bluetooth
   Last MediaButtonReceiver: null
-  Media button session is com.apple.android.music/androidx.media3.session.id./14 (userId=0)
+  Media button session is com.apple.android.music/androidx.media3.session.id./16 (userId=0)
   Sessions Stack - have 1 sessions:
-    androidx.media3.session.id. com.apple.android.music/androidx.media3.session.id./14 (userId=0)
-      ownerPid=7248, ownerUid=10220, userId=0
+    androidx.media3.session.id. com.apple.android.music/androidx.media3.session.id./16 (userId=0)
+      ownerPid=7724, ownerUid=10220, userId=0
       package=com.apple.android.music
       launchIntent=null
       mediaButtonReceiver=null
       active=true
       flags=7
       rating type=0
-      controllers: 10
-      state=PlaybackState {state=PAUSED(2), position=60955, buffered position=179296, speed=0.0, updated=401555, actions=7340029, custom actions=[Action:mName='Favorite, mIcon=2130968591, mExtras=Bundle[mParcelledData.dataSize=140], Action:mName='Shuffle, mIcon=2130968623, mExtras=Bundle[mParcelledData.dataSize=140], Action:mName='Repeat, mIcon=2130968618, mExtras=Bundle[mParcelledData.dataSize=140]], active item id=2, error=null}
+      controllers: 9
+      state=PlaybackState {state=PAUSED(2), position=39823, buffered position=61823, speed=0.0, updated=440864, actions=7340029, custom actions=[], active item id=2, error=null}
       audioAttrs=AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null
       volumeType=LOCAL, controlType=ABSOLUTE, max=0, current=0, volumeControlId=null
       metadata: size=4, description=Track 3, Media3, null
