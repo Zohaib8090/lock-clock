@@ -92,6 +92,8 @@ final class PlayerButtons {
      */
     boolean canSeek(MediaController c) {
         String pkg = c.getPackageName();
+        // Apple Music lets only the phone itself move the song, so its bar just shows the progress
+        if (pkg.equals(APPLE_MUSIC)) return debug();
         if (!listsSeek(c) && (obeysApps(pkg) || duration(c) <= 0)) return false;
         return debug() || !Prefs.noWay(context, pkg, SEEK);
     }
