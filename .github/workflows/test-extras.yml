@@ -17,7 +17,7 @@ jobs:
           set -e
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;35.0.0" "platforms;android-35" "platforms;android-36" >/dev/null
           export ANDROID_SDK=$ANDROID_HOME
-          git worktree add /tmp/prev origin/fix-live-progress-bar && (cd /tmp/prev && KEYSTORE=/tmp/dbg.ks ./build.sh) && cp /tmp/prev/app.apk prev.apk
+          git worktree add /tmp/prev 5deff82 && (cd /tmp/prev && KEYSTORE=/tmp/dbg.ks ./build.sh) && cp /tmp/prev/app.apk prev.apk
           KEYSTORE=/tmp/dbg.ks ./build.sh && cp app.apk new.apk && mkdir -p teststand/result && cp out/aligned.apk teststand/result/LockClock-unsigned.apk
           bash teststand/build.sh stand.normal normal.apk; bash teststand/build.sh com.apple.android.music apple.apk
           mkdir -p teststand/m3/app/src/main/res/raw

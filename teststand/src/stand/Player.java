@@ -36,7 +36,7 @@ public class Player extends Service {
             .putString(MediaMetadata.METADATA_KEY_ARTIST, "Stand-in").putLong(MediaMetadata.METADATA_KEY_DURATION, 200000).build());
         PlaybackState.Builder pb = new PlaybackState.Builder();
         for (int i = 0; i < 5; i++) pb.addCustomAction(X[i], X[i], XI[i]);
-        s.setPlaybackState(pb.setActions(PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
+        s.setPlaybackState(pb.setActions((mode.equals("keysnolist") ? 0 : PlaybackState.ACTION_SEEK_TO) | PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
             | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
             .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, pos, playing ? 1f : 0f, at).build());
         Notification n = new Notification.Builder(this, "p").setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("Track " + track)
