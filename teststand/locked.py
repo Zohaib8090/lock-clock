@@ -2,7 +2,9 @@
 import subprocess,time,re,sys,os
 P='com.zohaib.lockclock'; R='teststand/result'; os.makedirs(R,exist_ok=True)
 def adb(*a):
-    r=subprocess.run(['adb',*a],capture_output=True,text=True,errors='replace'); return r.stdout+r.stderr
+  try:
+    r=subprocess.run(['adb',*a],capture_output=True,text=True,errors='replace',timeout=40); return r.stdout+r.stderr
+  except subprocess.TimeoutExpired: print('   TIMEOUT',a[-1][:80],flush=True); return ''
 sh=lambda c:adb('shell',c)
 def views():
     """visible views inside the music card: (class, x0, y0, x1, y1)"""
