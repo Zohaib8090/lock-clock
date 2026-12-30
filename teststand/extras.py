@@ -48,13 +48,17 @@ def seek(pkg,f,name,wait=5,tol=4000,works=True):
     untouched=abs(now-p0-el)<2500
     check(name,near if works else untouched,'from %d s, wanted %d s, is %d s after %.1f s'%(p0/1000,f*200,now/1000,el/1000))
 def tapx(i):
+    if not buttons()[0]: print('   no buttons, card:',[v for v in views()][:3],flush=True); show()
     xs,y=buttons(); sh('input tap %d %d'%(xs[i],y[0])); time.sleep(3.2)
 def shot(n):
     with open('%s/%s.png'%(R,n),'wb') as f: f.write(subprocess.run(['adb','exec-out','screencap','-p'],capture_output=True).stdout)
 def obeyed(): return [l.split()[-1] if 'Station' not in l else 'Create Station' for l in log() if l.startswith('OBEY')]
 def install(apk):
     adb('uninstall',P); print(apk,adb('install','-g',apk).strip()[-60:])
-    sh('cmd notification allow_listener %s/%s.MediaNotificationListener'%(P,P)); sh('appops set %s SYSTEM_ALERT_WINDOW allow'%P)
+    for _ in range(5): # the uninstall's clean-up can come late and take the access away again
+        sh('cmd notification allow_listener %s/%s.MediaNotificationListener'%(P,P)); time.sleep(4)
+        if P in sh('settings get secure enabled_notification_listeners'): break
+    sh('appops set %s SYSTEM_ALERT_WINDOW allow'%P)
 A='com.apple.android.music'; N='stand.normal'; PL='stand.Player'
 adb('root'); time.sleep(3); adb('wait-for-device'); sh('svc power stayon true; settings put system screen_off_timeout 1800000; settings put secure immersive_mode_confirmations confirmed')
 print(adb('install','-g','normal.apk').strip()[-60:])
