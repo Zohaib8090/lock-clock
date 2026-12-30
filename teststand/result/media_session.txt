@@ -3,7 +3,7 @@ MEDIA SESSION SERVICE (dumpsys media_session)
 7 sessions listeners.
 Global priority session is com.android.server.telecom/HeadsetMediaButton/1 (userId=0)
   HeadsetMediaButton com.android.server.telecom/HeadsetMediaButton/1 (userId=0)
-    ownerPid=618, ownerUid=1000, userId=0
+    ownerPid=648, ownerUid=1000, userId=0
     package=com.android.server.telecom
     launchIntent=null
     mediaButtonReceiver=null
@@ -29,7 +29,7 @@ Record for full_user=0
   Media button session is com.apple.android.music/androidx.media3.session.id./16 (userId=0)
   Sessions Stack - have 1 sessions:
     androidx.media3.session.id. com.apple.android.music/androidx.media3.session.id./16 (userId=0)
-      ownerPid=7881, ownerUid=10220, userId=0
+      ownerPid=7813, ownerUid=10220, userId=0
       package=com.apple.android.music
       launchIntent=null
       mediaButtonReceiver=null
@@ -37,7 +37,7 @@ Record for full_user=0
       flags=7
       rating type=0
       controllers: 9
-      state=PlaybackState {state=PAUSED(2), position=39823, buffered position=41423, speed=0.0, updated=432022, actions=7340029, custom actions=[], active item id=2, error=null}
+      state=PlaybackState {state=PAUSED(2), position=39823, buffered position=41723, speed=0.0, updated=435455, actions=7340029, custom actions=[], active item id=2, error=null}
       audioAttrs=AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null
       volumeType=LOCAL, controlType=ABSOLUTE, max=0, current=0, volumeControlId=null
       metadata: size=4, description=Track 3, Media3, null
