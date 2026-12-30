@@ -75,7 +75,7 @@ tapx(3); tapx(2); check('pause and previous',obeyed()[-2:]==['pause','previous']
 print('== same, and does not list seeking (new)'); sh('setprop log.tag.LockClock DEBUG'); start(A,PL,'keysnolist'); seek(A,.6,'seek although not listed',7)
 print('\n'.join('      '+l.split('LockClock',1)[1] for l in sh('logcat -d -s LockClock:D').splitlines() if 'LockClock' in l))
 print('== same, but reports a move only 4 s later'); start(A,PL,'keyslate'); seek(A,.6,'seek with late reports',26,6000); check('bar still movable, nothing remembered','seek3' not in sh('cat /data/data/com.zohaib.lockclock/shared_prefs/*.xml'))
-print('== same, and refuses fast-forward'); sh('setprop log.tag.LockClock INFO'); start(A,PL,'keysnoff'); check('favorite stays off',len(buttons()[0])==7); seek(A,.6,'song not moved',5,works=False); shot('extras_noseek')
+print('== same, and refuses fast-forward'); sh('setprop log.tag.LockClock INFO'); start(A,PL,'keysnoff'); check('favorite stays off',len(buttons()[0])==7); seek(A,.6,'song not moved',10,works=False); shot('extras_noseek')
 seek(A,.6,'bar is only a display now',3,works=False); check('no more keys sent for it',sum('ff' in l for l in log())<=1,[l for l in log() if 'ff' in l])
 print('== real Media3 player that rejects other apps'); print(adb('uninstall',A).strip(),adb('install','-g','m3.apk').strip()[-60:]); install('new.apk')
 sh('setprop log.tag.LockClock DEBUG'); start(A,'stand.M3','x'); n=len(buttons()[0]); print('  buttons',n); print('  notification',re.findall(r'\[\d\] "([^"]*)"',sh('dumpsys notification --noredact').split('pkg='+A,1)[-1])[:8]); shot('extras_media3')
