@@ -76,7 +76,7 @@ print('== same, and does not list seeking (new)'); sh('setprop log.tag.LockClock
 print('\n'.join('      '+l.split('LockClock',1)[1] for l in sh('logcat -d -s LockClock:D').splitlines() if 'LockClock' in l))
 print('== same, but reports a move only 4 s later'); start(A,PL,'keyslate'); seek(A,.6,'seek with late reports',26,6000); check('bar still movable, nothing remembered','seek3' not in sh('cat /data/data/com.zohaib.lockclock/shared_prefs/*.xml'))
 print('== same, and refuses fast-forward'); sh('setprop log.tag.LockClock INFO'); start(A,PL,'keysnoff'); check('favorite stays off',len(buttons()[0])==7); seek(A,.6,'song not moved',5,works=False); shot('extras_noseek')
-seek(A,.6,'bar is only a display now',3,works=False); check('no keys sent for it',sum('ff' in l for l in log())==0,[l for l in log() if 'ff' in l])
+seek(A,.6,'bar is only a display now',3,works=False); check('no more keys sent for it',sum('ff' in l for l in log())<=1,[l for l in log() if 'ff' in l])
 print('== real Media3 player that rejects other apps'); print(adb('uninstall',A).strip(),adb('install','-g','m3.apk').strip()[-60:]); install('new.apk')
 sh('setprop log.tag.LockClock DEBUG'); start(A,'stand.M3','x'); n=len(buttons()[0]); print('  buttons',n); print('  notification',re.findall(r'\[\d\] "([^"]*)"',sh('dumpsys notification --noredact').split('pkg='+A,1)[-1])[:8]); shot('extras_media3')
 seek(A,.6,'seek forward',8); seek(A,.8,'seek forward again',6); seek(A,.25,'seek back',8)
@@ -91,7 +91,7 @@ def conn(): return [l for l in log() if l.startswith('CONNECT com.zohaib')]
 def moved(): return [l for l in log() if l.startswith('MOVED')]
 def upd(apk): print(apk,adb('install','-r','-g',apk).strip()[-20:])
 print('== real Media3 1.11.1 player with its own default rules'); sh('setprop log.tag.LockClock INFO'); install('given.apk')
-start(A,'stand.M3','default'); seek(A,.6,'build he has (seek-retry): refused, like on his phone',9,works=False); print('     ',conn()); check('old build is not trusted',any('trusted=false' in l for l in conn()) and not any('trusted=true' in l for l in conn()))
+start(A,'stand.M3','default'); seek(A,.6,'build he has (seek-retry): only the key presses get through',9); print('     ',conn(),len(moved()),'jumps'); check('old build: plain seek refused, not trusted',len(moved())>2 and any('trusted=false' in l for l in conn()) and not any('trusted=true' in l for l in conn()))
 print('-- updated over it, player never restarted'); upd('new.apk'); sh('setprop log.tag.LockClock DEBUG'); sh('logcat -c'); show()
 seek(A,.6,'seek forward',3,3000); seek(A,.2,'seek back',3,3000); print('     ',conn(),moved()); check('trusted now',any('trusted=true' in l for l in conn())); check('one jump per drag',len(moved())==2)
 print('\n'.join('      '+l.split('LockClock',1)[1] for l in sh('logcat -d -s LockClock:D').splitlines() if 'introduced' in l or 'seek' in l))

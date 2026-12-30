@@ -53,3 +53,4 @@ for l,p,m in (('new_apple_keys',A,'keys'),('new_apple_notification_only',A,'noti
     res.append(scenario(l,p,m,all4))
 crash=sh('logcat -d -b crash'); print('CRASH:',crash[-1500:])
 sys.exit(0 if all(res) and P not in crash else 1)
+# run again for the build that introduces itself to Apple Music

@@ -78,3 +78,4 @@ for name,lock in (('unlocked',False),('locked',True)):
     print('\n'.join('      '+l.split('LockClock',1)[1][:300] for l in sh('logcat -d -s LockClock:D').splitlines() if 'LockClock' in l and 'ExtraDim' not in l),flush=True)
 c=sh('logcat -d -b crash'); print('CRASH:',c[-1200:])
 sys.exit(0 if all(res) and P not in c else 1)
+# run again for the build that introduces itself to Apple Music
