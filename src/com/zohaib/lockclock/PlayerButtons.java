@@ -53,7 +53,8 @@ final class PlayerButtons {
     }
 
     /** What is remembered as impossible for a player when it is not one of its extra buttons. */
-    static final String SEEK = "seek2"; // new name: what older builds remembered is not trusted
+    static final String SEEK = "seek3"; // new name: what older builds remembered is not trusted
+    private static final String EXTRA = "extra:";
     private static final long STEP_GAP_MS = 60;
     /** How long to wait for a player to report its new position: a quick look, then two slower ones. */
     private static final long[] LOOKS_MS = {900, 2700, 5500};
@@ -77,6 +78,38 @@ final class PlayerButtons {
         handler = h;
     }
 
+    /**
+     * Lets Apple Music see that this app is a notification listener, which its media library trusts.
+     *
+     * Media3 1.11 looks the calling app up before it checks that, and Android hides apps from each
+     * other, so the look-up fails and everything from us is dropped (androidx/media issue 3507).
+     * Android shows an app to the owner of a service it binds to, so a short bind to the player's own
+     * public service is enough. Without BIND_AUTO_CREATE it starts nothing. Must run before the first
+     * command: the player remembers its verdict for minutes.
+     */
+    void introduce(MediaController c) {
+        if (!APPLE_MUSIC.equals(c.getPackageName())) return;
+        try {
+            for (String action : new String[]{"android.media.browse.MediaBrowserService", "androidx.media3.session.MediaSessionService"}) {
+                android.content.Intent i = new android.content.Intent(action).setPackage(APPLE_MUSIC);
+                android.content.pm.ResolveInfo r = context.getPackageManager().resolveService(i, 0);
+                if (r == null) continue;
+                i.setClassName(APPLE_MUSIC, r.serviceInfo.name);
+                android.content.ServiceConnection bind = new android.content.ServiceConnection() {
+                    @Override public void onServiceConnected(android.content.ComponentName n, android.os.IBinder b) {}
+                    @Override public void onServiceDisconnected(android.content.ComponentName n) {}
+                };
+                boolean ok = context.bindService(i, bind, 0);
+                context.unbindService(bind);
+                log("introduced to " + r.serviceInfo.name + ": " + ok);
+                return;
+            }
+            log("no service to be introduced to");
+        } catch (RuntimeException e) { // refused: the other ways still work
+            log("not introduced: " + e);
+        }
+    }
+
     /** False once this player is known to ignore the usual controls from other apps. */
     private static boolean obeysApps(String pkg) {
         Integer way = WAY.get(pkg);
@@ -92,8 +125,6 @@ final class PlayerButtons {
      */
     boolean canSeek(MediaController c) {
         String pkg = c.getPackageName();
-        // Apple Music lets only the phone itself move the song, so its bar just shows the progress
-        if (pkg.equals(APPLE_MUSIC)) return debug();
         if (!listsSeek(c) && (obeysApps(pkg) || duration(c) <= 0)) return false;
         return debug() || !Prefs.noWay(context, pkg, SEEK);
     }
@@ -122,7 +153,7 @@ final class PlayerButtons {
     }
 
     boolean canPress(MediaController c, PlaybackState.CustomAction a) {
-        return !Prefs.noWay(context, c.getPackageName(), a.getAction()) || MediaNotificationListener.hasExtraButton(c, a);
+        return !Prefs.noWay(context, c.getPackageName(), EXTRA + a.getAction()) || MediaNotificationListener.hasExtraButton(c, a);
     }
 
     void press(MediaController c, int button) {
@@ -160,7 +191,7 @@ final class PlayerButtons {
         later(2000, () -> {
             log("extra sent directly, player reacted: " + !before.equals(extrasState(c)));
             if (!before.equals(extrasState(c))) return;
-            Prefs.setNoWay(context, pkg, a.getAction());
+            Prefs.setNoWay(context, pkg, EXTRA + a.getAction());
             noWay.run();
         });
     }

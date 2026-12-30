@@ -11,7 +11,7 @@ All notable changes to this project. Versions follow [Semantic Versioning](https
   controls from other apps
 - The player's extra buttons (shuffle, repeat, favourite and so on) now have a way to reach players
   that ignore other apps, such as Apple Music. A button the player does not allow is taken off the card
-- The progress bar can no longer be dragged for Apple Music, which lets only the phone itself move the song
+- Dragging the seek bar reaches Apple Music again. If a player refuses it, the bar becomes a plain progress bar
 - Live cards: the progress bar now moves for apps that are busy but give no percentage; it used to
   stay empty, or not show at all
 
