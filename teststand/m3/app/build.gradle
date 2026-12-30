@@ -6,6 +6,6 @@ android {
     compileOptions { sourceCompatibility 17; targetCompatibility 17 }
 }
 dependencies {
-    implementation 'androidx.media3:media3-exoplayer:1.8.0'
-    implementation 'androidx.media3:media3-session:1.8.0'
+    implementation 'androidx.media3:media3-exoplayer:1.11.1'
+    implementation 'androidx.media3:media3-session:1.11.1'
 }

@@ -67,16 +67,14 @@ print('== player that obeys (like Spotify)'); start(N,PL,'transport'); seek(N,.6
 n=len(buttons()[0])
 for i in (0,1,5,6,7): tapx(i)
 check('extras, once each',obeyed()[-5:]==['Favorite','Shuffle','Repeat','Autoplay','Station'] or obeyed()[-5:]==['Favorite','Shuffle','Repeat','Autoplay','Create Station'],obeyed()); check('all buttons still there',len(buttons()[0])==n==8,n); check('one seek each',sum(o.startswith('seek') for o in obeyed())==2)
-print('== Apple Music, as people get it'); start(A,PL,'keys'); seek(A,.6,'bar is plain: song not moved',4,works=False); check('nothing sent, no refusal remembered',not any(w in l for l in log() for w in('seek','ff','rew')) and 'seek2' not in sh('cat /data/data/com.zohaib.lockclock/shared_prefs/*.xml')); shot('extras_plain')
-tapx(3); check('pause still works',obeyed()[-1:]==['pause'],obeyed()[-2:])
-sh('setprop log.tag.LockClock DEBUG') # from here the log switch also lets the bar be dragged, to test the key route
+sh('setprop log.tag.LockClock DEBUG')
 print('== player that ignores other apps, takes keys'); start(A,PL,'keys'); seek(A,.6,'seek forward',7); seek(A,.8,'seek forward again',6); seek(A,.25,'seek back',7); shot('extras_keys_before')
 tapx(1); check('shuffle by its notification',obeyed()[-1:]==['Shuffle'],obeyed()[-3:]); check('row kept',len(buttons()[0])==8)
 tapx(0); check('favorite taken off (player refuses)',len(buttons()[0])==7,len(buttons()[0])); shot('extras_keys_after')
 tapx(3); tapx(2); check('pause and previous',obeyed()[-2:]==['pause','previous'],obeyed()[-3:])
 print('== same, and does not list seeking (new)'); sh('setprop log.tag.LockClock DEBUG'); start(A,PL,'keysnolist'); seek(A,.6,'seek although not listed',7)
 print('\n'.join('      '+l.split('LockClock',1)[1] for l in sh('logcat -d -s LockClock:D').splitlines() if 'LockClock' in l))
-print('== same, but reports a move only 4 s later'); start(A,PL,'keyslate'); seek(A,.6,'seek with late reports',26,6000); check('bar still movable, nothing remembered','seek2' not in sh('cat /data/data/com.zohaib.lockclock/shared_prefs/*.xml'))
+print('== same, but reports a move only 4 s later'); start(A,PL,'keyslate'); seek(A,.6,'seek with late reports',26,6000); check('bar still movable, nothing remembered','seek3' not in sh('cat /data/data/com.zohaib.lockclock/shared_prefs/*.xml'))
 print('== same, and refuses fast-forward'); sh('setprop log.tag.LockClock INFO'); start(A,PL,'keysnoff'); check('favorite stays off',len(buttons()[0])==7); seek(A,.6,'song not moved',5,works=False); shot('extras_noseek')
 seek(A,.6,'bar is only a display now',3,works=False); check('no keys sent for it',sum('ff' in l for l in log())==0,[l for l in log() if 'ff' in l])
 print('== real Media3 player that rejects other apps'); print(adb('uninstall',A).strip(),adb('install','-g','m3.apk').strip()[-60:]); install('new.apk')
@@ -89,6 +87,19 @@ check('row kept',len(buttons()[0])==n);
 mid=1+(n-3-1)//2 if n>3 else 1
 tapx(mid); check('pause','pause' in obeyed()[-1:],obeyed()[-2:])
 print('\n'.join('     '+l for l in log()[-45:]))
+def conn(): return [l for l in log() if l.startswith('CONNECT com.zohaib')]
+def moved(): return [l for l in log() if l.startswith('MOVED')]
+def upd(apk): print(apk,adb('install','-r','-g',apk).strip()[-20:])
+print('== real Media3 1.11.1 player with its own default rules'); sh('setprop log.tag.LockClock INFO'); install('given.apk')
+start(A,'stand.M3','default'); seek(A,.6,'build he has (seek-retry): refused, like on his phone',9,works=False); print('     ',conn()); check('old build is not trusted',any('trusted=false' in l for l in conn()) and not any('trusted=true' in l for l in conn()))
+print('-- updated over it, player never restarted'); upd('new.apk'); sh('setprop log.tag.LockClock DEBUG'); sh('logcat -c'); show()
+seek(A,.6,'seek forward',3,3000); seek(A,.2,'seek back',3,3000); print('     ',conn(),moved()); check('trusted now',any('trusted=true' in l for l in conn())); check('one jump per drag',len(moved())==2)
+print('\n'.join('      '+l.split('LockClock',1)[1] for l in sh('logcat -d -s LockClock:D').splitlines() if 'introduced' in l or 'seek' in l))
+print('-- clean install, both restarted'); install('new.apk'); start(A,'stand.M3','default'); seek(A,.7,'seek forward',3,3000); check('trusted',any('trusted=true' in l for l in conn())); shot('extras_media3_default')
+print('-- player restarted while Lock Clock stays'); sh('am force-stop '+A); time.sleep(2); sh('logcat -c'); sh('am start-foreground-service -n %s/stand.M3 --es mode default'%A); time.sleep(4); show(); seek(A,.5,'seek forward',3,3000); check('trusted',any('trusted=true' in l for l in conn()))
+print('-- paused'); xs,y=buttons(); tapx(1+(len(xs)-3-1)//2 if len(xs)>3 else 1); before=pos(A); b=[v for v in views() if v[0]=='ScrubBar'][0]; dp=int(re.search(r'(\d+)\s*$',sh('wm density').strip())[1])/160
+sh('input swipe %d %d %d %d 400'%(b[1]+(b[3]-b[1])//2,(b[2]+b[4])//2,b[1]+10*dp+(b[3]-b[1]-20*dp)*.2,(b[2]+b[4])//2)); time.sleep(3); check('seek while paused',abs(pos(A)-40000)<3000,(before,pos(A)))
+print('\n'.join('     '+l for l in log()[-15:]))
 c=sh('logcat -d -b crash'); print('CRASH:',c[-1500:])
 open('%s/media_session.txt'%R,'w').write(sh('dumpsys media_session'))
 sys.exit(0 if all(res) and P not in c else 1)

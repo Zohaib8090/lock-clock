@@ -13,7 +13,7 @@ import com.google.common.util.concurrent.*;
 /** A real Media3 player that turns away every other app, as Apple Music seems to. */
 @OptIn(markerClass = UnstableApi.class)
 public class M3 extends MediaSessionService {
-    MediaSession s; ExoPlayer p;
+    MediaSession s; ExoPlayer p; static String mode = "";
     static final String[] NAMES = {"Favorite", "Shuffle", "Repeat"};
     static final int[] ICONS = {CommandButton.ICON_HEART_UNFILLED, CommandButton.ICON_SHUFFLE_OFF, CommandButton.ICON_REPEAT_OFF};
     void log(String m) { Log.i("STAND", m); }
@@ -32,6 +32,11 @@ public class M3 extends MediaSessionService {
         for (int i = 0; i < 3; i++) l.add(new CommandButton.Builder(ICONS[i]).setDisplayName(NAMES[i]).setSessionCommand(new SessionCommand("x." + NAMES[i], Bundle.EMPTY)).build());
         s = new MediaSession.Builder(this, p).setMediaButtonPreferences(l.build()).setCallback(new MediaSession.Callback() {
             @Override public MediaSession.ConnectionResult onConnect(MediaSession session, MediaSession.ControllerInfo c) {
+                if (mode.equals("default")) { // exactly what Media3 does when an app adds nothing of its own
+                    MediaSession.ConnectionResult r = MediaSession.Callback.super.onConnect(session, c);
+                    log("CONNECT " + c.getPackageName() + " trusted=" + c.isTrusted() + " seek=" + r.availablePlayerCommands.contains(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM));
+                    return r;
+                }
                 boolean ok = session.isMediaNotificationController(c) || c.getPackageName().equals(getPackageName()) || c.getPackageName().equals("com.android.systemui");
                 log("CONNECT " + c.getPackageName() + " " + ok);
                 if (!ok) return MediaSession.ConnectionResult.reject();
@@ -48,7 +53,7 @@ public class M3 extends MediaSessionService {
     @Override public MediaSession onGetSession(MediaSession.ControllerInfo c) { return s; }
     @Override public int onStartCommand(Intent i, int f, int id) {
         super.onStartCommand(i, f, id);
-        if (i != null && i.hasExtra("mode")) { addSession(s); p.prepare(); p.play(); }
+        if (i != null && i.hasExtra("mode")) { mode = i.getStringExtra("mode"); addSession(s); p.prepare(); p.play(); }
         return START_NOT_STICKY;
     }
 }
