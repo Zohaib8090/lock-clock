@@ -1,29 +1,39 @@
 new.apk Performing Streamed Install
 Success
 == unlocked
-   unlocked_1_mini mShowingDream=false mDreamingLockscreen=false [('MusicCard', (53, 2073, 1027, 2268)), ('ImageButton', (692, 2128, 781, 2217)), ('ImageButton', (786, 2118, 896, 2228)), ('ImageButton', (901, 2128, 990, 2217))]
-   unlocked_2_opened mShowingDream=false mDreamingLockscreen=false [('MusicCard', (53, 1871, 1027, 2326)), ('ScrubBar', (90, 2051, 990, 2119)), ('ImageButton', (95, 2181, 195, 2281)), ('ImageButton', (205, 2181, 305, 2281)), ('ImageButton', (310, 2179, 415, 2284)), ('ImageButton', (431, 2163, 568, 2300)), ('ImageButton', (584, 2179, 689, 2284)), ('ImageButton', (694, 2181, 794, 2281)), ('ImageButton', (804, 2181, 904, 2281)), ('ImageButton', (914, 2181, 1014, 2281))]
-   PASS unlocked: seek from 35 s, wanted 120 s, is 119 s after 9.6 s
+   unlocked_1_mini mShowingDream=false mDreamingLockscreen=false 
+Failed to write while dumping service activity: Broken pipe [('MusicCard', (53, 2073, 1027, 2268))]
+   unlocked_2_opened mShowingDream=false mDreamingLockscreen=false 
+Failed to write while dumping service activity: Broken pipe [('MusicCard', (53, 1871, 1027, 2326)), ('ScrubBar', (90, 2051, 990, 2119))]
+   PASS unlocked: seek from 36 s, wanted 120 s, is 120 s after 8.8 s
    PASS unlocked: shuffle ['ff', 'Shuffle']
-   unlocked_3_after mShowingDream=false mDreamingLockscreen=false [('MusicCard', (53, 1871, 1027, 2326)), ('ScrubBar', (90, 2051, 990, 2119)), ('ImageButton', (95, 2181, 195, 2281)), ('ImageButton', (205, 2181, 305, 2281)), ('ImageButton', (310, 2179, 415, 2284)), ('ImageButton', (431, 2163, 568, 2300)), ('ImageButton', (584, 2179, 689, 2284)), ('ImageButton', (694, 2181, 794, 2281)), ('ImageButton', (804, 2181, 904, 2281)), ('ImageButton', (914, 2181, 1014, 2281))]
+   unlocked_3_after mShowingDream=false mDreamingLockscreen=false 
+Failed to write while dumping service activity: Broken pipe [('MusicCard', (53, 1871, 1027, 2326)), ('ScrubBar', (90, 2051, 990, 2119))]
       : bar touch 0, movable true
       : bar touch 1, movable true
-      : seek to 119823 on com.apple.android.music state=3 actions=0x236 position=36586 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
-      : fast-forward key moved it by 15000, state com.apple.android.music state=3 actions=0x236 position=52794 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : seek to 119823 on com.apple.android.music state=3 actions=0x236 position=37634 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : fast-forward key moved it by 14996, state com.apple.android.music state=3 actions=0x236 position=53607 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
       : seek finished: true
-      : extra "Shuffle" on com.apple.android.music state=3 actions=0x236 position=120832 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : extra "Shuffle" on com.apple.android.music state=3 actions=0x236 position=122047 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
       : extra pressed on the notification
 == locked
-   locked_1_mini mShowingDream=false mDreamingLockscreen=false [('MusicCard', (53, 2131, 1027, 2326)), ('ImageButton', (692, 2186, 781, 2275)), ('ImageButton', (786, 2176, 896, 2286)), ('ImageButton', (901, 2186, 990, 2275))]
-   locked_2_opened mShowingDream=false mDreamingLockscreen=false [('MusicCard', (53, 1871, 1027, 2326)), ('ScrubBar', (90, 2051, 990, 2119)), ('ImageButton', (95, 2181, 195, 2281)), ('ImageButton', (205, 2181, 305, 2281)), ('ImageButton', (310, 2179, 415, 2284)), ('ImageButton', (431, 2163, 568, 2300)), ('ImageButton', (584, 2179, 689, 2284)), ('ImageButton', (694, 2181, 794, 2281)), ('ImageButton', (804, 2181, 904, 2281)), ('ImageButton', (914, 2181, 1014, 2281))]
-   PASS locked: seek from 41 s, wanted 120 s, is 125 s after 9.6 s
-   PASS locked: shuffle ['ff', 'Shuffle']
-   locked_3_after mShowingDream=false mDreamingLockscreen=false [('MusicCard', (53, 1871, 1027, 2326)), ('ScrubBar', (90, 2051, 990, 2119)), ('ImageButton', (95, 2181, 195, 2281)), ('ImageButton', (205, 2181, 305, 2281)), ('ImageButton', (310, 2179, 415, 2284)), ('ImageButton', (431, 2163, 568, 2300)), ('ImageButton', (584, 2179, 689, 2284)), ('ImageButton', (694, 2181, 794, 2281)), ('ImageButton', (804, 2181, 904, 2281)), ('ImageButton', (914, 2181, 1014, 2281))]
+   PASS really locked isKeyguardShowing=true
+    mKeyguardShowing=true
+   KeyguardShowing=true AodShowing=false KeyguardGoingAway=false DismissalRequested=false  Occluded=false DismissingKeyguardActivity=null TurnScreenOnA
+   locked_1_mini mShowingDream=false mDreamingLockscreen=false 
+Failed to write while dumping service activity: Broken pipe [('MusicCard', (53, 2131, 1027, 2326))]
+   locked_2_opened mShowingDream=false mDreamingLockscreen=false 
+Failed to write while dumping service activity: Broken pipe [('MusicCard', (53, 1871, 1027, 2326)), ('ScrubBar', (90, 2051, 990, 2119))]
+   PASS locked: seek from 49 s, wanted 120 s, is 123 s after 9.0 s
+   PASS locked: shuffle ['rew', 'Shuffle']
+   locked_3_after mShowingDream=false mDreamingLockscreen=false 
+Failed to write while dumping service activity: Broken pipe [('MusicCard', (53, 1871, 1027, 2326)), ('ScrubBar', (90, 2051, 990, 2119))]
       : bar touch 0, movable true
       : bar touch 1, movable true
-      : seek to 119823 on com.apple.android.music state=3 actions=0x236 position=42196 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
-      : fast-forward key moved it by 15000, state com.apple.android.music state=3 actions=0x236 position=58110 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : seek to 119823 on com.apple.android.music state=3 actions=0x236 position=50203 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : fast-forward key moved it by 14959, state com.apple.android.music state=3 actions=0x236 position=66301 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : rewind key moved it by 5004, state com.apple.android.music state=3 actions=0x236 position=124030 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
       : seek finished: true
-      : extra "Shuffle" on com.apple.android.music state=3 actions=0x236 position=127876 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : extra "Shuffle" on com.apple.android.music state=3 actions=0x236 position=124546 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
       : extra pressed on the notification
 CRASH: 
