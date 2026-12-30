@@ -319,7 +319,7 @@ public class MusicCard extends LinearLayout {
         play.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
         miniPlay.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
         play.setContentDescription(playing ? "Pause" : "Play");
-        bar.setSeekable(s != null && (s.getActions() & PlaybackState.ACTION_SEEK_TO) != 0 && buttons.canSeek(controller));
+        bar.setSeekable(s != null && buttons.canSeek(controller));
         rebuildExtras(s);
         updateProgress();
     }

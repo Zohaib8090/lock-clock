@@ -82,8 +82,10 @@ public class ScrubBar extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        int action = e.getActionMasked();
+        if (action != MotionEvent.ACTION_MOVE) PlayerButtons.log("bar touch " + action + ", movable " + seekable);
         if (!seekable) return true;
-        switch (e.getActionMasked()) {
+        switch (action) {
             case MotionEvent.ACTION_DOWN:
                 dragging = true;
                 getParent().requestDisallowInterceptTouchEvent(true);

@@ -82,7 +82,38 @@ final class PlayerButtons {
     /** Where the bar should stay while a seek is still being carried out, or -1. */
     long seekTarget() { return seekTarget; }
 
-    boolean canSeek(MediaController c) { return !Prefs.noWay(context, c.getPackageName(), SEEK); }
+    /**
+     * Whether to offer a movable bar. A player that ignores other apps may not list seeking at all and
+     * still take the fast-forward and rewind keys, so there it is offered until it is known not to work.
+     */
+    boolean canSeek(MediaController c) {
+        String pkg = c.getPackageName();
+        if (!listsSeek(c) && (obeysApps(pkg) || duration(c) <= 0)) return false;
+        return debug() || !Prefs.noWay(context, pkg, SEEK);
+    }
+
+    private static boolean listsSeek(MediaController c) {
+        PlaybackState s = c.getPlaybackState();
+        return s != null && (s.getActions() & PlaybackState.ACTION_SEEK_TO) != 0;
+    }
+
+    /** Off unless switched on from a computer: adb shell setprop log.tag.LockClock DEBUG */
+    static boolean debug() { return android.util.Log.isLoggable("LockClock", android.util.Log.DEBUG); }
+
+    static void log(String s) { if (debug()) android.util.Log.d("LockClock", s); }
+
+    /** What this player offers, for the log. No song names. */
+    static String describe(MediaController c) {
+        PlaybackState s = c.getPlaybackState();
+        StringBuilder b = new StringBuilder(c.getPackageName());
+        if (s != null) {
+            b.append(" state=").append(s.getState()).append(" actions=0x").append(Long.toHexString(s.getActions()))
+                    .append(" position=").append(position(c)).append(" extras=");
+            for (PlaybackState.CustomAction a : s.getCustomActions()) b.append('[').append(a.getName()).append(']');
+        }
+        return b.append(" duration=").append(duration(c)).append(" notification=")
+                .append(MediaNotificationListener.playerButtonNames(c)).toString();
+    }
 
     boolean canPress(MediaController c, PlaybackState.CustomAction a) {
         return !Prefs.noWay(context, c.getPackageName(), a.getAction()) || MediaNotificationListener.hasExtraButton(c, a);
@@ -112,12 +143,17 @@ final class PlayerButtons {
     void pressExtra(MediaController c, PlaybackState.CustomAction a, Runnable noWay) {
         cancel();
         String pkg = c.getPackageName();
-        if (!obeysApps(pkg) && MediaNotificationListener.pressExtraButton(c, a)) return;
+        if (debug()) log("extra \"" + a.getName() + "\" on " + describe(c));
+        if (!obeysApps(pkg) && MediaNotificationListener.pressExtraButton(c, a)) {
+            log("extra pressed on the notification");
+            return;
+        }
         String before = extrasState(c);
         c.getTransportControls().sendCustomAction(a, null);
         if (obeysApps(pkg)) return;
         later(2000, () -> {
-            if (!before.equals(extrasState(c))) return; // it reacted after all
+            log("extra sent directly, player reacted: " + !before.equals(extrasState(c)));
+            if (!before.equals(extrasState(c))) return;
             Prefs.setNoWay(context, pkg, a.getAction());
             noWay.run();
         });
@@ -141,6 +177,7 @@ final class PlayerButtons {
     /** Moves the song to this position. {@code done} gets false if this player cannot be moved by us. */
     void seek(MediaController c, long target, Consumer<Boolean> done) {
         cancel();
+        if (debug()) log("seek to " + target + " on " + describe(c));
         String pkg = c.getPackageName();
         if (obeysApps(pkg)) {
             c.getTransportControls().seekTo(target);
@@ -148,7 +185,7 @@ final class PlayerButtons {
         }
         seekTarget = target;
         seekTrack = Snapshot.track(c);
-        if (SEEK_BY_KEYS.contains(pkg)) {
+        if (SEEK_BY_KEYS.contains(pkg) || !listsSeek(c)) {
             seekByKeys(c, 0, done);
             return;
         }
@@ -156,6 +193,7 @@ final class PlayerButtons {
         c.getTransportControls().seekTo(target);
         later(SEEK_CHECK_MS, () -> {
             long moved = position(c) - from;
+            log("direct seek moved it by " + moved);
             if (Math.abs(position(c) - target) < 2500 && Math.abs(target - from) > 2500 || Math.abs(moved) > 2500) {
                 finishSeek(done, true);
                 return;
@@ -166,6 +204,7 @@ final class PlayerButtons {
     }
 
     private void finishSeek(Consumer<Boolean> done, boolean ok) {
+        log("seek finished: " + ok);
         seekTarget = -1;
         done.accept(ok);
     }
@@ -179,7 +218,10 @@ final class PlayerButtons {
         long delta = seekTarget - position(c);
         Long ahead = AHEAD.get(pkg), back = BACK.get(pkg);
         if ((ahead != null && ahead == 0) || (back != null && back == 0)) { // it ignores these keys too
+            log("keys do nothing: ahead=" + ahead + " back=" + back);
             Prefs.setNoWay(context, pkg, SEEK);
+            AHEAD.remove(pkg);
+            BACK.remove(pkg);
             finishSeek(done, false);
             return;
         }
@@ -214,6 +256,7 @@ final class PlayerButtons {
         later(last ? 1800 : SEEK_CHECK_MS, () -> {
             long step = position(c) - before - (playing(c) && playing ? SystemClock.elapsedRealtime() - at : 0);
             if (!forward) step = -step;
+            log((forward ? "fast-forward" : "rewind") + " key moved it by " + step + ", state " + describe(c));
             if (step <= 1000 && !last) {
                 measureStep(c, forward, before, at, playing, true, round, done);
                 return;
