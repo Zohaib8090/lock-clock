@@ -1,4 +1,4 @@
-in 3170 ms
+in 6364 ms
 All files should be loaded. Notifying the device.
 prev.apk Performing Streamed Install
 Success
@@ -8,129 +8,14 @@ Success
 new.apk Performing Streamed Install
 Success
 == player that obeys (like Spotify)
-   PASS seek from 29 s, wanted 120 s, is 122 s after 3.7 s
+   card not up yet; notification access: False crash: 
+   PASS seek from 35 s, wanted 120 s, is 122 s after 3.7 s
    PASS seek back from 123 s, wanted 20 s, is 23 s after 3.8 s
-   PASS extras, once each ['seek119823', 'seek20000', 'Favorite', 'Shuffle', 'Repeat', 'Autoplay', 'Create Station']
-   PASS all buttons still there 8
-   PASS one seek each 
-== player that ignores other apps, takes keys
-   PASS seek forward from 29 s, wanted 120 s, is 122 s after 8.0 s
-   PASS seek forward again from 123 s, wanted 160 s, is 159 s after 6.8 s
-   PASS seek back from 160 s, wanted 50 s, is 53 s after 7.8 s
-   PASS shuffle by its notification ['rew', 'rew', 'Shuffle']
-   PASS row kept 
-   PASS favorite taken off (player refuses) 7
-   PASS pause and previous ['Shuffle', 'pause', 'previous']
-== same, and does not list seeking (new)
-   PASS seek although not listed from 29 s, wanted 120 s, is 122 s after 7.7 s
-      : ExtraDim apply level=80 ok=true/true
-      : no service to be introduced to
-      : ExtraDim apply level=80 ok=true/true
-      : ExtraDim apply level=100 ok=true/true
-      : ExtraDim apply level=20 ok=true/true
-      : ExtraDim apply level=20 ok=true/true
-      : bar touch 0, movable true
-      : bar touch 1, movable true
-      : seek to 119823 on com.apple.android.music state=3 actions=0x236 position=30274 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
-      : fast-forward key moved it by 15000, state com.apple.android.music state=3 actions=0x236 position=46176 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
-      : rewind key moved it by 5004, state com.apple.android.music state=3 actions=0x236 position=118470 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
-      : seek finished: true
-      : ExtraDim apply level=100 ok=true/true
-== same, but reports a move only 4 s later
-   PASS seek with late reports from 29 s, wanted 120 s, is 131 s after 26.6 s
-   PASS bar still movable, nothing remembered 
-== same, and refuses fast-forward
-   PASS favorite stays off 
-   PASS song not moved from 29 s, wanted 120 s, is 35 s after 5.6 s
-   PASS bar is only a display now from 37 s, wanted 120 s, is 40 s after 3.7 s
-   FAIL no more keys sent for it ['IGNORED keys ff from com.zohaib.lockclock', 'IGNORED keys ff from com.zohaib.lockclock']
-== real Media3 player that rejects other apps
-Success Performing Streamed Install
-Success
-new.apk Performing Streamed Install
-Success
-  buttons 6
-  notification ['Seek to previous item', 'Pause', 'Seek to next item', 'Favorite', 'Shuffle', 'Repeat']
-   PASS seek forward from 30 s, wanted 120 s, is 123 s after 8.6 s
-   PASS seek forward again from 123 s, wanted 160 s, is 160 s after 6.8 s
-   PASS seek back from 160 s, wanted 50 s, is 56 s after 8.7 s
-   PASS Favorite ['play', 'Favorite']
-   PASS Repeat ['play', 'Favorite', 'Repeat']
-   PASS row kept 
-   PASS pause ['Repeat', 'pause']
-     CONNECT com.apple.android.music true
-     OBEY m3 play
-     CONNECT com.zohaib.lockclock false
-     MOVED 33786 -> 48786
-     MOVED 49334 -> 64334
-     MOVED 64412 -> 79412
-     MOVED 79534 -> 94534
-     MOVED 94600 -> 109600
-     MOVED 109610 -> 124610
-     MOVED 125498 -> 120498
-     CONNECT com.zohaib.lockclock false
-     MOVED 126933 -> 141933
-     MOVED 142012 -> 157012
-     MOVED 160964 -> 155964
-     MOVED 156518 -> 151518
-     MOVED 151525 -> 146525
-     MOVED 146525 -> 141525
-     MOVED 141525 -> 136525
-     MOVED 136525 -> 131525
-     MOVED 131525 -> 126525
-     MOVED 126525 -> 121525
-     MOVED 121538 -> 116538
-     MOVED 116559 -> 111559
-     MOVED 111559 -> 106559
-     MOVED 106559 -> 101559
-     MOVED 101559 -> 96559
-     MOVED 96559 -> 91559
-     MOVED 91559 -> 86559
-     MOVED 86559 -> 81559
-     MOVED 81559 -> 76559
-     MOVED 76559 -> 71559
-     MOVED 71559 -> 66559
-     MOVED 66559 -> 61559
-     MOVED 61559 -> 56559
-     MOVED 56559 -> 51559
-     OBEY m3 Favorite
-     OBEY m3 Repeat
-     OBEY m3 pause
-== real Media3 1.11.1 player with its own default rules
-given.apk Performing Streamed Install
-Success
-   PASS build he has (seek-retry): only the key presses get through from 29 s, wanted 120 s, is 122 s after 9.6 s
-      ['CONNECT com.zohaib.lockclock trusted=false seek=false'] 7 jumps
-   PASS old build: plain seek refused, not trusted 
--- updated over it, player never restarted
-new.apk amed Install
-Success
-   PASS seek forward from 131 s, wanted 120 s, is 122 s after 3.7 s
-   PASS seek back from 123 s, wanted 40 s, is 42 s after 3.8 s
-      ['CONNECT com.zohaib.lockclock trusted=true seek=true'] ['MOVED 132138 -> 119823', 'MOVED 123424 -> 39823']
-   PASS trusted now 
-   PASS one jump per drag 
-      : introduced to stand.M3: true
-      : seek to 119823 on com.apple.android.music state=3 actions=0x6ffffb position=132148 extras= duration=200000 notification=(player)[Seek to previous item][Pause][Seek to next item]
-      : direct seek moved it by -12394
-      : seek finished: true
-      : seek to 39823 on com.apple.android.music state=3 actions=0x6ffffb position=123542 extras= duration=200000 notification=(player)[Seek to previous item][Pause][Seek to next item]
-      : direct seek moved it by -83864
-      : seek finished: true
--- clean install, both restarted
-new.apk Performing Streamed Install
-Success
-   PASS seek forward from 29 s, wanted 140 s, is 142 s after 3.6 s
-   PASS trusted 
--- player restarted while Lock Clock stays
-   PASS seek forward from 28 s, wanted 100 s, is 103 s after 3.7 s
-   PASS trusted 
--- paused
-   PASS seek while paused (103351.0, 39823.0)
-     CONNECT com.apple.android.music trusted=true seek=true
-     OBEY m3 play
-     CONNECT com.zohaib.lockclock trusted=true seek=true
-     MOVED 29146 -> 100000
-     OBEY m3 pause
-     MOVED 103553 -> 39823
-CRASH: 
+Traceback (most recent call last):
+  File "/home/runner/work/lock-clock/lock-clock/teststand/extras.py", line 68, in <module>
+    for i in (0,1,5,6,7): tapx(i)
+                          ~~~~^^^
+  File "/home/runner/work/lock-clock/lock-clock/teststand/extras.py", line 51, in tapx
+    xs,y=buttons(); sh('input tap %d %d'%(xs[i],y[0])); time.sleep(3.2)
+                                          ~~^^^
+IndexError: list index out of range
