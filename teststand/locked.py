@@ -61,12 +61,12 @@ A='com.apple.android.music'; N='stand.normal'; PL='stand.Player'
 adb('root'); time.sleep(3); adb('wait-for-device'); sh('svc power stayon true; settings put system screen_off_timeout 1800000; settings put secure immersive_mode_confirmations confirmed; setprop log.tag.LockClock DEBUG')
 adb('install','-g','apple.apk'); install('new.apk'); time.sleep(5); sh('cmd notification allow_listener %s/%s.MediaNotificationListener'%(P,P))
 def dump(n):
-    shot(n); print('  ',n,sh('dumpsys window | grep mDreamingLockscreen').strip()[-60:],[(v[0],v[1:]) for v in views() if v[0] in('MusicCard','ScrubBar','ImageButton')],flush=True)
+    shot(n); print('  ',n,sh('dumpsys window | grep mDreamingLockscreen').strip()[-60:],sh('dumpsys activity activities | grep -m1 topResumedActivity').strip()[-60:],[(v[0],v[1:]) for v in views() if v[0] in('MusicCard','ScrubBar')],flush=True)
 for name,lock in (('unlocked',False),('locked',True)):
     print('==',name)
     for p in (A,P): sh('am force-stop '+p)
     time.sleep(1); sh('logcat -c'); sh('am start-foreground-service -n %s/%s --es mode keysnolist'%(A,PL)); time.sleep(3)
-    if lock: sh('locksettings set-pin 1234'); sh('input keyevent KEYCODE_SLEEP'); time.sleep(3); sh('input keyevent KEYCODE_WAKEUP'); time.sleep(2)
+    if lock: sh('settings put secure lock_screen_lock_after_timeout 0; settings put secure lockscreen.disabled 0; locksettings set-pin 1234'); sh('input keyevent KEYCODE_SLEEP'); time.sleep(8); sh('input keyevent KEYCODE_WAKEUP'); time.sleep(3); check('really locked','mDreamingLockscreen=true' in sh('dumpsys window') or 'isKeyguardShowing=true' in sh('dumpsys activity activities'),sh('dumpsys activity activities | grep -i keyguardshowing').strip()[:200])
     else: sh('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard')
     sh('am start -n '+P+'/.ClockActivity'); time.sleep(6); dump(name+'_1_mini')
     c=[v for v in views() if v[0]=='MusicCard']
