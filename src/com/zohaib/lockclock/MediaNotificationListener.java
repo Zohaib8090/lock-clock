@@ -407,6 +407,24 @@ public class MediaNotificationListener extends NotificationListenerService {
         return null;
     }
 
+    /** The buttons on the player's own notification, for the log. */
+    static String playerButtonNames(android.media.session.MediaController c) {
+        MediaNotificationListener l = instance;
+        StringBuilder b = new StringBuilder();
+        if (l == null) return "no access";
+        try {
+            for (StatusBarNotification sbn : l.getActiveNotifications()) {
+                if (!sbn.getPackageName().equals(c.getPackageName())) continue;
+                b.append(playerNotification(sbn, c) ? "(player)" : "(other)");
+                if (sbn.getNotification().actions == null) continue;
+                for (Notification.Action a : sbn.getNotification().actions) b.append('[').append(a.title).append(']');
+            }
+        } catch (RuntimeException e) {
+            b.append(e.getClass().getSimpleName());
+        }
+        return b.toString();
+    }
+
     private static boolean playerNotification(StatusBarNotification sbn, android.media.session.MediaController c) {
         Notification n = sbn.getNotification();
         return sbn.getPackageName().equals(c.getPackageName()) && n.actions != null
