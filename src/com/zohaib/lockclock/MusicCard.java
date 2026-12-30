@@ -263,6 +263,7 @@ public class MusicCard extends LinearLayout {
             if (pick != null && (controller == null || !controller.getSessionToken().equals(pick.getSessionToken()))) {
                 if (controller != null) controller.unregisterCallback(callback);
                 controller = pick;
+                buttons.introduce(pick);
                 controller.registerCallback(callback, handler);
                 extrasKey = "";
             }
