@@ -53,8 +53,12 @@ final class PlayerButtons {
     }
 
     /** What is remembered as impossible for a player when it is not one of its extra buttons. */
-    static final String SEEK = "seek";
-    private static final long SEEK_CHECK_MS = 900, STEP_GAP_MS = 60;
+    static final String SEEK = "seek2"; // new name: what older builds remembered is not trusted
+    private static final long STEP_GAP_MS = 60;
+    /** How long to wait for a player to report its new position: a quick look, then two slower ones. */
+    private static final long[] LOOKS_MS = {900, 2700, 5500};
+    /** Which of those looks each player needed. */
+    private static final Map<String, Integer> LOOK = new HashMap<>();
     private static final int MAX_STEPS = 60, MAX_ROUNDS = 6;
     /** How far one fast-forward / rewind key moves each player, in ms; 0 if it does nothing. */
     private static final Map<String, Long> AHEAD = new HashMap<>(), BACK = new HashMap<>();
@@ -191,10 +195,10 @@ final class PlayerButtons {
         }
         long from = position(c);
         c.getTransportControls().seekTo(target);
-        later(SEEK_CHECK_MS, () -> {
-            long moved = position(c) - from;
+        later(LOOKS_MS[1], () -> {
+            long moved = position(c) - from - (playing(c) ? LOOKS_MS[1] : 0);
             log("direct seek moved it by " + moved);
-            if (Math.abs(position(c) - target) < 2500 && Math.abs(target - from) > 2500 || Math.abs(moved) > 2500) {
+            if (Math.abs(moved) > 2500) {
                 finishSeek(done, true);
                 return;
             }
@@ -239,7 +243,7 @@ final class PlayerButtons {
             long before = position(c), at = SystemClock.elapsedRealtime();
             boolean playing = playing(c);
             key(c, forward ? KeyEvent.KEYCODE_MEDIA_FAST_FORWARD : KeyEvent.KEYCODE_MEDIA_REWIND);
-            measureStep(c, forward, before, at, playing, false, round, done);
+            measureStep(c, forward, before, at, playing, 0, round, done);
             return;
         }
         int[] n = steps(delta, ahead == null ? 0 : ahead, back == null ? 0 : back, position(c), duration(c));
@@ -247,18 +251,24 @@ final class PlayerButtons {
             finishSeek(done, true);
             return;
         }
-        sendSteps(c, n[0], n[1], () -> later(SEEK_CHECK_MS, () -> seekByKeys(c, round + 1, done)));
+        sendSteps(c, n[0], n[1], () -> later(LOOKS_MS[LOOK.getOrDefault(pkg, 0)], () -> seekByKeys(c, round + 1, done)));
     }
 
     /** Notes how far the key just sent moved the song. A slow player gets a second look before it counts as dead. */
-    private void measureStep(MediaController c, boolean forward, long before, long at, boolean playing, boolean last,
+    private void measureStep(MediaController c, boolean forward, long before, long at, boolean playing, int look,
                              int round, Consumer<Boolean> done) {
-        later(last ? 1800 : SEEK_CHECK_MS, () -> {
+        later(at + LOOKS_MS[look] - SystemClock.elapsedRealtime(), () -> {
             long step = position(c) - before - (playing(c) && playing ? SystemClock.elapsedRealtime() - at : 0);
             if (!forward) step = -step;
             log((forward ? "fast-forward" : "rewind") + " key moved it by " + step + ", state " + describe(c));
-            if (step <= 1000 && !last) {
-                measureStep(c, forward, before, at, playing, true, round, done);
+            if (step <= 1000 && look + 1 < LOOKS_MS.length) {
+                measureStep(c, forward, before, at, playing, look + 1, round, done);
+                return;
+            }
+            if (step > 1000) LOOK.put(c.getPackageName(), look);
+            if (Math.abs(position(c) - seekTarget) < 2500) { // there already: the direct seek was only slow
+                SEEK_BY_KEYS.remove(c.getPackageName());
+                finishSeek(done, true);
                 return;
             }
             // Rewinding close to the start is cut short, so that says nothing about a full step
