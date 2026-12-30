@@ -2,38 +2,40 @@ new.apk Performing Streamed Install
 Success
 == unlocked
    unlocked_1_mini mShowingDream=false mDreamingLockscreen=false 
-Failed to write while dumping service activity: Broken pipe [('MusicCard', (53, 2073, 1027, 2268))]
+Failed to write while dumping service activity: Broken pipe [('MusicCard', (53, 2131, 1027, 2326))]
    unlocked_2_opened mShowingDream=false mDreamingLockscreen=false 
 Failed to write while dumping service activity: Broken pipe [('MusicCard', (53, 1871, 1027, 2326)), ('ScrubBar', (90, 2051, 990, 2119))]
-   PASS unlocked: seek from 36 s, wanted 120 s, is 120 s after 8.8 s
-   PASS unlocked: shuffle ['ff', 'Shuffle']
+   PASS unlocked: seek from 34 s, wanted 120 s, is 123 s after 8.9 s
+   PASS unlocked: shuffle ['rew', 'Shuffle']
    unlocked_3_after mShowingDream=false mDreamingLockscreen=false 
 Failed to write while dumping service activity: Broken pipe [('MusicCard', (53, 1871, 1027, 2326)), ('ScrubBar', (90, 2051, 990, 2119))]
+      : no service to be introduced to
       : bar touch 0, movable true
       : bar touch 1, movable true
-      : seek to 119823 on com.apple.android.music state=3 actions=0x236 position=37634 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
-      : fast-forward key moved it by 14996, state com.apple.android.music state=3 actions=0x236 position=53607 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : seek to 119823 on com.apple.android.music state=3 actions=0x236 position=35308 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : fast-forward key moved it by 15000, state com.apple.android.music state=3 actions=0x236 position=51238 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : rewind key moved it by 5001, state com.apple.android.music state=3 actions=0x236 position=123804 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
       : seek finished: true
-      : extra "Shuffle" on com.apple.android.music state=3 actions=0x236 position=122047 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : extra "Shuffle" on com.apple.android.music state=3 actions=0x236 position=124409 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
       : extra pressed on the notification
 == locked
    PASS really locked isKeyguardShowing=true
     mKeyguardShowing=true
    KeyguardShowing=true AodShowing=false KeyguardGoingAway=false DismissalRequested=false  Occluded=false DismissingKeyguardActivity=null TurnScreenOnA
-   locked_1_mini mShowingDream=false mDreamingLockscreen=false 
-Failed to write while dumping service activity: Broken pipe [('MusicCard', (53, 2131, 1027, 2326))]
+   locked_1_mini mShowingDream=false mDreamingLockscreen=false yRecord{124661768 u0 com.zohaib.lockclock/.ClockActivity t9} [('MusicCard', (53, 2131, 1027, 2326))]
    locked_2_opened mShowingDream=false mDreamingLockscreen=false 
 Failed to write while dumping service activity: Broken pipe [('MusicCard', (53, 1871, 1027, 2326)), ('ScrubBar', (90, 2051, 990, 2119))]
-   PASS locked: seek from 49 s, wanted 120 s, is 123 s after 9.0 s
+   PASS locked: seek from 48 s, wanted 120 s, is 127 s after 9.1 s
    PASS locked: shuffle ['rew', 'Shuffle']
    locked_3_after mShowingDream=false mDreamingLockscreen=false 
 Failed to write while dumping service activity: Broken pipe [('MusicCard', (53, 1871, 1027, 2326)), ('ScrubBar', (90, 2051, 990, 2119))]
+      : no service to be introduced to
       : bar touch 0, movable true
       : bar touch 1, movable true
-      : seek to 119823 on com.apple.android.music state=3 actions=0x236 position=50203 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
-      : fast-forward key moved it by 14959, state com.apple.android.music state=3 actions=0x236 position=66301 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
-      : rewind key moved it by 5004, state com.apple.android.music state=3 actions=0x236 position=124030 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : seek to 119823 on com.apple.android.music state=3 actions=0x236 position=49510 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : fast-forward key moved it by 14995, state com.apple.android.music state=3 actions=0x236 position=65440 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : rewind key moved it by 5000, state com.apple.android.music state=3 actions=0x236 position=122753 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
       : seek finished: true
-      : extra "Shuffle" on com.apple.android.music state=3 actions=0x236 position=124546 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : extra "Shuffle" on com.apple.android.music state=3 actions=0x236 position=128790 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
       : extra pressed on the notification
 CRASH: 
