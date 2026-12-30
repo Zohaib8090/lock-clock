@@ -1,28 +1,32 @@
-in 5681 ms
+in 5809 ms
 All files should be loaded. Notifying the device.
 prev.apk Performing Streamed Install
 Success
 == the build he tried (5deff82)
-   PASS before: bar not movable when seeking is not listed from 30 s, wanted 120 s, is 36 s after 5.9 s
+   PASS before: bar not movable when seeking is not listed from 29 s, wanted 120 s, is 35 s after 5.7 s
    PASS before: nothing was even sent 
 new.apk Performing Streamed Install
 Success
 == player that obeys (like Spotify)
-   PASS seek from 30 s, wanted 120 s, is 123 s after 4.1 s
-   PASS seek back from 123 s, wanted 20 s, is 23 s after 3.8 s
+   PASS seek from 31 s, wanted 120 s, is 123 s after 4.7 s
+   PASS seek back from 124 s, wanted 20 s, is 23 s after 3.9 s
    PASS extras, once each ['seek119823', 'seek20000', 'Favorite', 'Shuffle', 'Repeat', 'Autoplay', 'Create Station']
    PASS all buttons still there 8
    PASS one seek each 
+== Apple Music, as people get it
+   PASS bar is plain: song not moved from 29 s, wanted 120 s, is 34 s after 4.8 s
+   PASS nothing sent, no refusal remembered 
+   PASS pause still works ['pause']
 == player that ignores other apps, takes keys
-   PASS seek forward from 31 s, wanted 120 s, is 123 s after 7.8 s
-   PASS seek forward again from 124 s, wanted 160 s, is 166 s after 7.0 s
-   PASS seek back from 166 s, wanted 50 s, is 54 s after 7.8 s
+   PASS seek forward from 29 s, wanted 120 s, is 122 s after 7.8 s
+   PASS seek forward again from 123 s, wanted 160 s, is 160 s after 6.9 s
+   PASS seek back from 160 s, wanted 50 s, is 53 s after 7.9 s
    PASS shuffle by its notification ['rew', 'rew', 'Shuffle']
    PASS row kept 
    PASS favorite taken off (player refuses) 7
    PASS pause and previous ['Shuffle', 'pause', 'previous']
 == same, and does not list seeking (new)
-   PASS seek although not listed from 29 s, wanted 120 s, is 122 s after 7.9 s
+   PASS seek although not listed from 29 s, wanted 120 s, is 122 s after 7.8 s
       : ExtraDim apply level=80 ok=true/true
       : ExtraDim apply level=80 ok=true/true
       : ExtraDim apply level=100 ok=true/true
@@ -30,19 +34,19 @@ Success
       : ExtraDim apply level=20 ok=true/true
       : bar touch 0, movable true
       : bar touch 1, movable true
-      : seek to 119823 on com.apple.android.music state=3 actions=0x236 position=30539 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
-      : fast-forward key moved it by 15000, state com.apple.android.music state=3 actions=0x236 position=46489 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
-      : rewind key moved it by 5000, state com.apple.android.music state=3 actions=0x236 position=118958 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : seek to 119823 on com.apple.android.music state=3 actions=0x236 position=30124 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : fast-forward key moved it by 15000, state com.apple.android.music state=3 actions=0x236 position=46047 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
+      : rewind key moved it by 5000, state com.apple.android.music state=3 actions=0x236 position=118369 extras=[Favorite][Shuffle][Repeat][Autoplay][Create Station] duration=200000 notification=(player)[Previous][Pause][Next][Shuffle][Repeat]
       : seek finished: true
       : ExtraDim apply level=100 ok=true/true
 == same, but reports a move only 4 s later
-   PASS seek with late reports from 30 s, wanted 120 s, is 132 s after 27.1 s
+   PASS seek with late reports from 29 s, wanted 120 s, is 131 s after 26.9 s
    PASS bar still movable, nothing remembered 
 == same, and refuses fast-forward
    PASS favorite stays off 
-   PASS song not moved from 30 s, wanted 120 s, is 41 s after 11.8 s
-   PASS bar is only a display now from 44 s, wanted 120 s, is 47 s after 3.6 s
-   PASS no keys sent for it ['IGNORED keys ff from com.zohaib.lockclock']
+   PASS song not moved from 30 s, wanted 120 s, is 36 s after 5.7 s
+   PASS bar is only a display now from 37 s, wanted 120 s, is 41 s after 3.8 s
+   PASS no keys sent for it []
 == real Media3 player that rejects other apps
 Success Performing Streamed Install
 Success
@@ -50,9 +54,9 @@ new.apk Performing Streamed Install
 Success
   buttons 6
   notification ['Seek to previous item', 'Pause', 'Seek to next item', 'Favorite', 'Shuffle', 'Repeat']
-   PASS seek forward from 30 s, wanted 120 s, is 123 s after 8.7 s
-   PASS seek forward again from 123 s, wanted 160 s, is 160 s after 6.7 s
-   PASS seek back from 160 s, wanted 50 s, is 56 s after 8.7 s
+   PASS seek forward from 32 s, wanted 120 s, is 119 s after 8.7 s
+   PASS seek forward again from 120 s, wanted 160 s, is 166 s after 6.7 s
+   PASS seek back from 166 s, wanted 50 s, is 52 s after 8.7 s
    PASS Favorite ['play', 'Favorite']
    PASS Repeat ['play', 'Favorite', 'Repeat']
    PASS row kept 
@@ -60,38 +64,42 @@ Success
      CONNECT com.apple.android.music true
      OBEY m3 play
      CONNECT com.zohaib.lockclock false
-     MOVED 33510 -> 48510
-     MOVED 49374 -> 64374
-     MOVED 64400 -> 79400
-     MOVED 79509 -> 94509
-     MOVED 94509 -> 109509
-     MOVED 109600 -> 124600
-     MOVED 125493 -> 120493
-     CONNECT com.zohaib.lockclock false
-     MOVED 127200 -> 142200
-     MOVED 142293 -> 157293
-     MOVED 161092 -> 156092
-     MOVED 156842 -> 151827
-     MOVED 151827 -> 146827
-     MOVED 146827 -> 141827
-     MOVED 141827 -> 136827
-     MOVED 136827 -> 131827
-     MOVED 131827 -> 126827
-     MOVED 126827 -> 121827
-     MOVED 121827 -> 116827
-     MOVED 116827 -> 111827
-     MOVED 111827 -> 106827
-     MOVED 106827 -> 101827
-     MOVED 101827 -> 96827
-     MOVED 96827 -> 91827
-     MOVED 91827 -> 86827
-     MOVED 86827 -> 81827
-     MOVED 81827 -> 76827
-     MOVED 76827 -> 71827
-     MOVED 71827 -> 66827
-     MOVED 66827 -> 61827
-     MOVED 61827 -> 56827
-     MOVED 56827 -> 51827
+     MOVED 35165 -> 50165
+     MOVED 51030 -> 66030
+     MOVED 66100 -> 81100
+     MOVED 81110 -> 96110
+     MOVED 96200 -> 111200
+     MOVED 111200 -> 126200
+     MOVED 127197 -> 122197
+     MOVED 123011 -> 118011
+     MOVED 120650 -> 135650
+     MOVED 135958 -> 150958
+     MOVED 150958 -> 165958
+     MOVED 165958 -> 160958
+     MOVED 167408 -> 162397
+     MOVED 162397 -> 157397
+     MOVED 157397 -> 152397
+     MOVED 152397 -> 147397
+     MOVED 147422 -> 142422
+     MOVED 142422 -> 137422
+     MOVED 137422 -> 132422
+     MOVED 132422 -> 127422
+     MOVED 127422 -> 122422
+     MOVED 122422 -> 117422
+     MOVED 117422 -> 112422
+     MOVED 112422 -> 107422
+     MOVED 107422 -> 102422
+     MOVED 102422 -> 97422
+     MOVED 97422 -> 92422
+     MOVED 92487 -> 87487
+     MOVED 87514 -> 82514
+     MOVED 82514 -> 77514
+     MOVED 77514 -> 72514
+     MOVED 72514 -> 67514
+     MOVED 67514 -> 62514
+     MOVED 62514 -> 57514
+     MOVED 57573 -> 52573
+     MOVED 53296 -> 48296
      OBEY m3 Favorite
      OBEY m3 Repeat
      OBEY m3 pause
